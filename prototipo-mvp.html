@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BuffetMax — Protótipo Navegável MVP (Fase 2)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Wireframe / Mid-Fidelity clean mobile-first styling */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24 md:pb-10">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">
+          BM
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">BuffetMax <span class="text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded ml-1">Protótipo MVP</span></h1>
+          <p class="text-[11px] text-slate-400 leading-none mt-0.5">Buffet Sabor &amp; Arte • Gate Review Fase 2</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-800 p-1 rounded-lg text-xs font-medium">
+        <button onclick="navigate('pipeline')" data-nav="pipeline" class="nav-btn px-3 py-1.5 rounded-md transition">Pipeline</button>
+        <button onclick="navigate('orcamento')" data-nav="orcamento" class="nav-btn px-3 py-1.5 rounded-md transition">Orçamento</button>
+        <button onclick="navigate('ficha')" data-nav="ficha" class="nav-btn px-3 py-1.5 rounded-md transition">Ficha Técnica</button>
+        <button onclick="navigate('escala')" data-nav="escala" class="nav-btn px-3 py-1.5 rounded-md transition">Escala</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- ==================== TELA 1: PIPELINE DE EVENTOS ==================== -->
+    <section id="screen-pipeline" class="screen space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Pipeline de Eventos</h2>
+          <p class="text-xs text-slate-500">Controle de propostas, sinais e operação</p>
+        </div>
+        <button onclick="navigate('orcamento')" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <span>+</span> Novo Orçamento
+        </button>
+      </div>
+
+      <!-- KPI Strip -->
+      <div id="pipeline-kpis" class="grid grid-cols-3 gap-2"></div>
+
+      <!-- Search & Filter Pills -->
+      <div class="space-y-2.5">
+        <input
+          id="pipeline-search"
+          type="text"
+          oninput="renderPipeline()"
+          placeholder="Buscar cliente, evento ou local..."
+          class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+        />
+        <div id="pipeline-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Event Cards List -->
+      <div id="pipeline-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TELA 2: CALCULADORA DE ORÇAMENTO ==================== -->
+    <section id="screen-orcamento" class="screen hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Calculadora Rápida de Orçamento</h2>
+        <p class="text-xs text-slate-500">Monte a proposta em 30 segundos e envie no WhatsApp</p>
+      </div>
+
+      <div class="grid md:grid-cols-5 gap-4">
+        <!-- Form -->
+        <div class="md:col-span-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5 shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
+              <input id="calc-client" type="text" value="Mariana &amp; Lucas" oninput="updateCalculator()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do Cliente</label>
+              <input id="calc-phone" type="tel" value="(11) 98765-4321" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data do Evento *</label>
+              <input id="calc-date" type="date" onchange="updateCalculator()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Evento</label>
+              <select id="calc-type" onchange="updateCalculator()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="Casamento">Casamento</option>
+                <option value="Aniversário">Aniversário</option>
+                <option value="Corporativo">Corporativo</option>
+                <option value="Formatura">Formatura</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Date Conflict Alert -->
+          <div id="calc-date-warning" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs p-2.5 rounded-xl flex items-start gap-2">
+            <span class="font-bold">⚠️ Atenção:</span>
+            <span id="calc-date-warning-text"></span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Local / Bairro</label>
+            <input id="calc-location" type="text" value="Espaço Jardim Europa - Zona Sul" oninput="updateCalculator()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          </div>
+
+          <!-- Guests -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-slate-700">Nº de Convidados</label>
+              <span id="calc-guests-label" class="text-sm font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">120 pessoas</span>
+            </div>
+            <input id="calc-guests" type="range" min="20" max="400" step="10" value="120" oninput="updateCalculator()" class="w-full accent-amber-500" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>20</span><span>100</span><span>200</span><span>300</span><span>400</span>
+            </div>
+          </div>
+
+          <!-- Package -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pacote de Cardápio</label>
+            <div class="space-y-2">
+              <label class="flex items-center justify-between p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="calc-pkg" value="85" data-name="Coquetel Clássico" onchange="updateCalculator()" class="accent-amber-500" />
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Coquetel Clássico</p>
+                    <p class="text-[11px] text-slate-500">Salgados finos, finger foods e bebidas não alcoólicas</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 whitespace-nowrap">R$ 85/p</span>
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 border border-amber-400 bg-amber-50/40 rounded-xl cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="calc-pkg" value="135" data-name="Jantar Completo" checked onchange="updateCalculator()" class="accent-amber-500" />
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Jantar Completo</p>
+                    <p class="text-[11px] text-slate-500">Entradas, 2 pratos principais, guarnições e sobremesa</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 whitespace-nowrap">R$ 135/p</span>
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="calc-pkg" value="155" data-name="Churrasco Premium" onchange="updateCalculator()" class="accent-amber-500" />
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Churrasco Premium</p>
+                    <p class="text-[11px] text-slate-500">Cortes nobres, buffet de saladas e guarnições</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 whitespace-nowrap">R$ 155/p</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Extras -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adicionais (Opcional)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-xl cursor-pointer">
+                <input type="checkbox" class="calc-extra accent-amber-500" value="25" data-mode="per_guest" data-label="Open Bar Clássico (+R$ 25/p)" onchange="updateCalculator()" />
+                <span>Open Bar (+R$ 25/p)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-xl cursor-pointer">
+                <input type="checkbox" class="calc-extra accent-amber-500" value="1200" data-mode="fixed" data-label="Locação de Louça &amp; Toalhas (+R$ 1.200)" onchange="updateCalculator()" />
+                <span>Louça/Toalhas (+R$ 1.200)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Signal % -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Regra do Sinal (Reserva de Data)</label>
+            <select id="calc-signal-pct" onchange="updateCalculator()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="0.30">30% de sinal na assinatura + 70% até 7 dias antes</option>
+              <option value="0.50" selected>50% de sinal na assinatura + 50% na semana do evento</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Summary Card -->
+        <div class="md:col-span-2 space-y-3">
+          <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Resumo da Proposta</span>
+              <span id="calc-summary-guests" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-amber-300 font-semibold">120 conv.</span>
+            </div>
+
+            <div>
+              <p class="text-xs text-slate-400">Valor Total Estimado</p>
+              <p id="calc-total" class="text-2xl font-black text-white">R$ 16.200,00</p>
+              <p id="calc-per-guest" class="text-[11px] text-slate-400">R$ 135,00 por convidado</p>
+            </div>
+
+            <div class="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-800/80 p-2.5 rounded-xl">
+                <p class="text-slate-400 text-[11px]">Sinal p/ Travar Data</p>
+                <p id="calc-signal-val" class="font-bold text-emerald-400 text-sm mt-0.5">R$ 8.100,00</p>
+              </div>
+              <div class="bg-slate-800/80 p-2.5 rounded-xl">
+                <p class="text-slate-400 text-[11px]">Saldo Restante</p>
+                <p id="calc-balance-val" class="font-bold text-amber-300 text-sm mt-0.5">R$ 8.100,00</p>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <button onclick="copyQuoteWhatsApp()" class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                📋 Copiar Proposta p/ WhatsApp
+              </button>
+              <button onclick="openPdfModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition border border-slate-700">
+                📄 Visualizar Proposta (Simular PDF)
+              </button>
+              <button onclick="saveQuoteToPipeline()" class="w-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition">
+                ✅ Salvar no Pipeline (Orçado)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 3: FICHA TÉCNICA + FINANCEIRO ==================== -->
+    <section id="screen-ficha" class="screen hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Ficha Técnica &amp; Financeiro</h2>
+          <p class="text-xs text-slate-500">Fonte única da verdade para cozinha e financeiro</p>
+        </div>
+        <select id="ficha-event-select" onchange="selectEvent(this.value); renderFicha();" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500"></select>
+      </div>
+
+      <div id="ficha-content" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TELA 4: ESCALA DE EQUIPE ==================== -->
+    <section id="screen-escala" class="screen hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Escala de Equipe do Evento</h2>
+          <p class="text-xs text-slate-500">Vagas necessárias, confirmações e link sem grupo caótico</p>
+        </div>
+        <select id="escala-event-select" onchange="selectEvent(this.value); renderEscala();" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500"></select>
+      </div>
+
+      <div id="escala-content" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg no-print">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="navigate('pipeline')" data-nav="pipeline" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-lg leading-none">📊</span>
+        <span>Pipeline</span>
+      </button>
+      <button onclick="navigate('orcamento')" data-nav="orcamento" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-lg leading-none">🧮</span>
+        <span>Orçar</span>
+      </button>
+      <button onclick="navigate('ficha')" data-nav="ficha" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-lg leading-none">📋</span>
+        <span>Ficha</span>
+      </button>
+      <button onclick="navigate('escala')" data-nav="escala" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-lg leading-none">👥</span>
+        <span>Escala</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+  </div>
+
+  <!-- Modal: Simulated PDF Proposal -->
+  <div id="pdf-modal" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-bold text-amber-600">Simulação de PDF</p>
+          <h3 class="text-base font-bold text-slate-900">Proposta Comercial — Buffet Sabor &amp; Arte</h3>
+        </div>
+        <button onclick="closePdfModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+      </div>
+      <div id="pdf-modal-body" class="text-xs text-slate-700 space-y-2.5"></div>
+      <div class="flex gap-2 pt-2 border-t border-slate-200 no-print">
+        <button onclick="window.print()" class="flex-1 bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl">Imprimir / Salvar PDF</button>
+        <button onclick="closePdfModal()" class="px-4 bg-slate-100 text-slate-700 text-xs font-bold py-2.5 rounded-xl">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== MOCK DATABASE ====================
+    const STATUS_CONFIG = {
+      'ORÇADO': { label: 'Orçado', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
+      'SINAL_PAGO': { label: 'Sinal Pago', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      'SEMANA_EVENTO': { label: 'Semana do Evento', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
+      'CONCLUIDO': { label: 'Concluído', badge: 'bg-blue-100 text-blue-800 border-blue-300' }
+    };
+
+    const STAFF_POOL = [
+      { id: 's1', name: 'Carlos Eduardo', role: 'Garçom', phone: '(11) 99111-1001' },
+      { id: 's2', name: 'Fernanda Lima', role: 'Garçom', phone: '(11) 99111-1002' },
+      { id: 's3', name: 'João Pedro', role: 'Garçom', phone: '(11) 99111-1003' },
+      { id: 's4', name: 'Dona Marlene', role: 'Cozinha', phone: '(11) 99111-1004' },
+      { id: 's5', name: 'Rafael Souza', role: 'Cozinha', phone: '(11) 99111-1005' },
+      { id: 's6', name: 'Bruno Alves', role: 'Barman', phone: '(11) 99111-1006' }
+    ];
+
+    let events = [
+      {
+        id: 'ev-1',
+        title: 'Casamento Juliana & Rafael',
+        clientName: 'Juliana Costa',
+        clientPhone: '(11) 98888-1122',
+        eventDate: '2026-11-21',
+        setupTime: '14:00',
+        startTime: '19:00',
+        location: 'Chácara Bela Vista - Cotia',
+        guests: 150,
+        packageName: 'Jantar Completo',
+        menuSummary: 'Entrada: Mesa de frios e bruschettas. Prato principal: Escalope ao molho madeira, risoto de parmesão e salada tropical. Sobremesa: Pudim e torta holandesa.',
+        notes: '2 convidados celíacos (preparar opção sem glúten identificada). Noivos chegam às 19h30.',
+        totalValue: 20250,
+        depositPaid: 10125,
+        status: 'SEMANA_EVENTO',
+        slots: { Garçom: 5, Cozinha: 3, Barman: 1 },
+        assignments: [
+          { staffId: 's1', name: 'Carlos Eduardo', role: 'Garçom', status: 'CONFIRMADO' },
+          { staffId: 's2', name: 'Fernanda Lima', role: 'Garçom', status: 'CONFIRMADO' },
+          { staffId: 's3', name: 'João Pedro', role: 'Garçom', status: 'PENDENTE' },
+          { staffId: 's4', name: 'Dona Marlene', role: 'Cozinha', status: 'CONFIRMADO' },
+          { staffId: 's5', name: 'Rafael Souza', role: 'Cozinha', status: 'PENDENTE' },
+          { staffId: 's6', name: 'Bruno Alves', role: 'Barman', status: 'CONFIRMADO' }
+        ]
+      },
+      {
+        id: 'ev-2',
+        title: 'Confraternização TechNova',
+        clientName: 'Marcos (RH TechNova)',
+        clientPhone: '(11) 97777-3344',
+        eventDate: '2026-11-28',
+        setupTime: '10:00',
+        startTime: '13:00',
+        location: 'Sítio das Palmeiras - Alphaville',
+        guests: 80,
+        packageName: 'Churrasco Premium',
+        menuSummary: 'Picanha, ancho, linguiça artesanal, pão de alho, arroz carreteiro, farofa crocante, vinagrete e maionese.',
+        notes: 'Empresa pediu nota fiscal após pagamento do sinal. Estacionamento liberado para van da cozinha.',
+        totalValue: 12400,
+        depositPaid: 6200,
+        status: 'SINAL_PAGO',
+        slots: { Garçom: 3, Cozinha: 2, Barman: 1 },
+        assignments: [
+          { staffId: 's1', name: 'Carlos Eduardo', role: 'Garçom', status: 'CONFIRMADO' },
+          { staffId: 's4', name: 'Dona Marlene', role: 'Cozinha', status: 'CONFIRMADO' }
+        ]
+      },
+      {
+        id: 'ev-3',
+        title: 'Aniversário 15 Anos Sofia',
+        clientName: 'Patrícia Mendes',
+        clientPhone: '(11) 96666-5566',
+        eventDate: '2026-12-05',
+        setupTime: '16:00',
+        startTime: '20:00',
+        location: 'Salão Villa Real - Moema',
+        guests: 100,
+        packageName: 'Coquetel Clássico',
+        menuSummary: 'Coquetel volante completo, mini hambúrguer artesanal na madrugada e ilha de sucos.',
+        notes: 'Aguardando confirmação da cliente até sexta-feira para travar a data.',
+        totalValue: 8500,
+        depositPaid: 0,
+        status: 'ORÇADO',
+        slots: { Garçom: 4, Cozinha: 2, Barman: 0 },
+        assignments: []
+      },
+      {
+        id: 'ev-4',
+        title: 'Bodas de Prata Sr. Antônio',
+        clientName: 'Antônio & Cláudia',
+        clientPhone: '(11) 95555-7788',
+        eventDate: '2026-11-07',
+        setupTime: '15:00',
+        startTime: '19:30',
+        location: 'Salão Paroquial Central',
+        guests: 90,
+        packageName: 'Jantar Completo',
+        menuSummary: 'Massas artesanais ao molho sugo e quatro queijos, frango recheado e salada ceasar.',
+        notes: 'Evento finalizado sem ocorrências. Saldo quitado via PIX.',
+        totalValue: 12150,
+        depositPaid: 12150,
+        status: 'CONCLUIDO',
+        slots: { Garçom: 3, Cozinha: 2, Barman: 0 },
+        assignments: [
+          { staffId: 's1', name: 'Carlos Eduardo', role: 'Garçom', status: 'CONFIRMADO' },
+          { staffId: 's2', name: 'Fernanda Lima', role: 'Garçom', status: 'CONFIRMADO' },
+          { staffId: 's4', name: 'Dona Marlene', role: 'Cozinha', status: 'CONFIRMADO' }
+        ]
+      }
+    ];
+
+    let currentScreen = 'pipeline';
+    let currentFilter = 'ALL';
+    let selectedEventId = 'ev-1';
+
+    // ==================== HELPERS ====================
+    function formatBRL(val) {
+      return Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '-';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function copyToClipboard(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => showToast(msg));
+      } else {
+        showToast(msg);
+      }
+    }
+
+    function selectEvent(id) {
+      selectedEventId = id;
+    }
+
+    function getSelectedEvent() {
+      return events.find(e => e.id === selectedEventId) || events[0];
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigate(screenName, eventId = null) {
+      if (eventId) selectedEventId = eventId;
+      currentScreen = screenName;
+
+      document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`screen-${screenName}`).classList.remove('hidden');
+
+      // Update Desktop Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === screenName;
+        btn.className = active
+          ? 'nav-btn px-3 py-1.5 rounded-md transition bg-amber-500 text-slate-950 font-bold'
+          : 'nav-btn px-3 py-1.5 rounded-md transition text-slate-300 hover:text-white';
+      });
+
+      // Update Mobile Nav
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === screenName;
+        btn.className = active
+          ? 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-amber-600 bg-amber-50/60 border-t-2 border-amber-500'
+          : 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500';
+      });
+
+      if (screenName === 'pipeline') renderPipeline();
+      if (screenName === 'orcamento') updateCalculator();
+      if (screenName === 'ficha') renderFicha();
+      if (screenName === 'escala') renderEscala();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== TELA 1: PIPELINE ====================
+    function renderPipeline() {
+      // KPIs
+      const activeEvents = events.filter(e => e.status !== 'CONCLUIDO');
+      const totalBalanceToReceive = activeEvents.reduce((acc, e) => acc + Math.max(0, e.totalValue - e.depositPaid), 0);
+      const pendingStaffCount = activeEvents.reduce((acc, e) => {
+        const totalSlots = Object.values(e.slots).reduce((a, b) => a + b, 0);
+        const confirmed = e.assignments.filter(a => a.status === 'CONFIRMADO').length;
+        return acc + Math.max(0, totalSlots - confirmed);
+      }, 0);
+
+      document.getElementById('pipeline-kpis').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
+          <p class="text-[10px] font-semibold text-slate-500 uppercase">Ativos</p>
+          <p class="text-base sm:text-lg font-black text-slate-900">${activeEvents.length} eventos</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
+          <p class="text-[10px] font-semibold text-slate-500 uppercase">Saldo a Receber</p>
+          <p class="text-base sm:text-lg font-black text-amber-600">${formatBRL(totalBalanceToReceive)}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
+          <p class="text-[10px] font-semibold text-slate-500 uppercase">Vagas Abertas</p>
+          <p class="text-base sm:text-lg font-black text-rose-600">${pendingStaffCount} vagas</p>
+        </div>
+      `;
+
+      // Filters
+      const filters = [
+        { key: 'ALL', label: `Todos (${events.length})` },
+        { key: 'ORÇADO', label: 'Orçado' },
+        { key: 'SINAL_PAGO', label: 'Sinal Pago' },
+        { key: 'SEMANA_EVENTO', label: 'Semana do Evento' },
+        { key: 'CONCLUIDO', label: 'Concluído' }
+      ];
+      document.getElementById('pipeline-filters').innerHTML = filters.map(f => {
+        const active = currentFilter === f.key;
+        return `<button onclick="currentFilter='${f.key}'; renderPipeline();" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${f.label}</button>`;
+      }).join('');
+
+      // Filtered Events
+      const query = (document.getElementById('pipeline-search').value || '').toLowerCase();
+      const filtered = events.filter(e => {
+        const matchesStatus = currentFilter === 'ALL' || e.status === currentFilter;
+        const matchesQuery = !query || e.title.toLowerCase().includes(query) || e.clientName.toLowerCase().includes(query) || e.location.toLowerCase().includes(query);
+        return matchesStatus && matchesQuery;
+      });
+
+      const listEl = document.getElementById('pipeline-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">Nenhum evento encontrado para este filtro.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(ev => {
+        const st = STATUS_CONFIG[ev.status];
+        const balance = Math.max(0, ev.totalValue - ev.depositPaid);
+        const pctPaid = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+        const totalSlots = Object.values(ev.slots).reduce((a, b) => a + b, 0);
+        const confirmedStaff = ev.assignments.filter(a => a.status === 'CONFIRMADO').length;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
+                  <span class="text-xs font-semibold text-slate-500">📅 ${formatDateBR(ev.eventDate)}</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1">${ev.title}</h3>
+                <p class="text-xs text-slate-500">📍 ${ev.location} • 👥 ${ev.guests} conv.</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-400">Total</p>
+                <p class="text-sm font-black text-slate-900">${formatBRL(ev.totalValue)}</p>
+              </div>
+            </div>
+
+            <!-- Financial Progress -->
+            <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-emerald-700 font-semibold">Sinal Pago: ${formatBRL(ev.depositPaid)} (${pctPaid}%)</span>
+                <span class="text-slate-600 font-semibold">Saldo: ${formatBRL(balance)}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: ${pctPaid}%"></div>
+              </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] font-semibold ${confirmedStaff < totalSlots ? 'text-amber-700' : 'text-emerald-700'}">
+                👷 Equipe: ${confirmedStaff}/${totalSlots} confirmados
+              </span>
+              <div class="flex gap-1.5">
+                <button onclick="navigate('escala', '${ev.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition">Escala</button>
+                <button onclick="navigate('ficha', '${ev.id}')" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">Abrir Ficha →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== TELA 2: CALCULADORA ====================
+    function getCalculatorState() {
+      const client = document.getElementById('calc-client').value.trim() || 'Cliente';
+      const phone = document.getElementById('calc-phone').value.trim();
+      const date = document.getElementById('calc-date').value;
+      const type = document.getElementById('calc-type').value;
+      const location = document.getElementById('calc-location').value.trim() || 'A definir';
+      const guests = parseInt(document.getElementById('calc-guests').value, 10) || 50;
+
+      const pkgRadio = document.querySelector('input[name="calc-pkg"]:checked');
+      const pkgPrice = parseFloat(pkgRadio.value);
+      const pkgName = pkgRadio.dataset.name;
+
+      let extrasPerGuest = 0;
+      let extrasFixed = 0;
+      const extraLabels = [];
+      document.querySelectorAll('.calc-extra:checked').forEach(chk => {
+        const val = parseFloat(chk.value);
+        if (chk.dataset.mode === 'per_guest') extrasPerGuest += val;
+        else extrasFixed += val;
+        extraLabels.push(chk.dataset.label);
+      });
+
+      const total = (guests * (pkgPrice + extrasPerGuest)) + extrasFixed;
+      const signalPct = parseFloat(document.getElementById('calc-signal-pct').value);
+      const signalVal = total * signalPct;
+      const balanceVal = total - signalVal;
+
+      return { client, phone, date, type, location, guests, pkgName, pkgPrice, extraLabels, total, signalPct, signalVal, balanceVal };
+    }
+
+    function updateCalculator() {
+      const s = getCalculatorState();
+      document.getElementById('calc-guests-label').textContent = `${s.guests} pessoas`;
+      document.getElementById('calc-summary-guests').textContent = `${s.guests} conv.`;
+      document.getElementById('calc-total').textContent = formatBRL(s.total);
+      document.getElementById('calc-per-guest').textContent = `${formatBRL(s.total / s.guests)} por convidado`;
+      document.getElementById('calc-signal-val').textContent = formatBRL(s.signalVal);
+      document.getElementById('calc-balance-val').textContent = formatBRL(s.balanceVal);
+
+      // Check date conflict against existing confirmed events
+      const conflict = events.find(e => e.eventDate === s.date && (e.status === 'SINAL_PAGO' || e.status === 'SEMANA_EVENTO'));
+      const warnEl = document.getElementById('calc-date-warning');
+      if (conflict) {
+        warnEl.classList.remove('hidden');
+        document.getElementById('calc-date-warning-text').textContent = `Já existe evento confirmado nesta data (${conflict.title}). Verifique capacidade de equipe antes de fechar.`;
+      } else {
+        warnEl.classList.add('hidden');
+      }
+    }
+
+    function copyQuoteWhatsApp() {
+      const s = getCalculatorState();
+      const extrasTxt = s.extraLabels.length ? `\n➕ *Adicionais:* ${s.extraLabels.join(', ')}` : '';
+      const msg = `*PROPOSTA - BUFFET SABOR & ARTE* 🍽️\n\nOlá *${s.client}*! Segue o orçamento para o seu ${s.type}:\n\n📅 *Data:* ${formatDateBR(s.date)}\n📍 *Local:* ${s.location}\n👥 *Convidados:* ${s.guests} pessoas\n🍴 *Pacote:* ${s.pkgName}${extrasTxt}\n\n💰 *Valor Total:* ${formatBRL(s.total)}\n🔒 *Sinal para travar a data (${Math.round(s.signalPct*100)}%):* ${formatBRL(s.signalVal)}\n📌 *Saldo restante:* ${formatBRL(s.balanceVal)}\n\n_Orçamento válido por 5 dias. A data só fica reservada após confirmação do sinal._`;
+      copyToClipboard(msg, '✅ Proposta copiada! Pronta para colar no WhatsApp.');
+    }
+
+    function openPdfModal() {
+      const s = getCalculatorState();
+      document.getElementById('pdf-modal-body').innerHTML = `
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+          <p><strong>Cliente:</strong> ${s.client} ${s.phone ? `(${s.phone})` : ''}</p>
+          <p><strong>Evento:</strong> ${s.type} • <strong>Data:</strong> ${formatDateBR(s.date)}</p>
+          <p><strong>Local:</strong> ${s.location}</p>
+          <p><strong>Convidados:</strong> ${s.guests} pessoas</p>
+        </div>
+        <div class="space-y-1">
+          <p class="font-bold text-slate-900">Escopo Contratado</p>
+          <p>• Pacote: ${s.pkgName} (${formatBRL(s.pkgPrice)}/pessoa)</p>
+          ${s.extraLabels.map(l => `<p>• ${l}</p>`).join('') || '<p class="text-slate-400">• Sem adicionais selecionados</p>'}
+        </div>
+        <div class="bg-slate-900 text-white p-3 rounded-xl space-y-1">
+          <div class="flex justify-between"><span>Total:</span><strong class="text-sm">${formatBRL(s.total)}</strong></div>
+          <div class="flex justify-between text-emerald-400"><span>Sinal (${Math.round(s.signalPct*100)}%):</span><strong>${formatBRL(s.signalVal)}</strong></div>
+          <div class="flex justify-between text-amber-300"><span>Saldo na semana do evento:</span><strong>${formatBRL(s.balanceVal)}</strong></div>
+        </div>
+        <p class="text-[10px] text-slate-400 italic">Documento gerado via BuffetMax MVP — Validade da proposta: 5 dias corridos.</p>
+      `;
+      document.getElementById('pdf-modal').classList.remove('hidden');
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdf-modal').classList.add('hidden');
+    }
+
+    function saveQuoteToPipeline() {
+      const s = getCalculatorState();
+      const newId = 'ev-' + (events.length + 1);
+      events.unshift({
+        id: newId,
+        title: `${s.type} ${s.client}`,
+        clientName: s.client,
+        clientPhone: s.phone,
+        eventDate: s.date || '2026-12-12',
+        setupTime: '15:00',
+        startTime: '19:00',
+        location: s.location,
+        guests: s.guests,
+        packageName: s.pkgName,
+        menuSummary: `Pacote ${s.pkgName}. ${s.extraLabels.length ? 'Adicionais: ' + s.extraLabels.join(', ') : ''}`,
+        notes: 'Orçamento gerado pela calculadora rápida. Aguardando sinal.',
+        totalValue: s.total,
+        depositPaid: 0,
+        status: 'ORÇADO',
+        slots: { Garçom: Math.max(2, Math.ceil(s.guests / 30)), Cozinha: 2, Barman: 1 },
+        assignments: []
+      });
+      selectedEventId = newId;
+      showToast('🎉 Orçamento salvo no Pipeline!');
+      navigate('pipeline');
+    }
+
+    // ==================== TELA 3: FICHA TÉCNICA ====================
+    function populateEventSelect(selectId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = events.map(e => `<option value="${e.id}" ${e.id === selectedEventId ? 'selected' : ''}>${formatDateBR(e.eventDate)} — ${e.title}</option>`).join('');
+    }
+
+    function renderFicha() {
+      populateEventSelect('ficha-event-select');
+      const ev = getSelectedEvent();
+      const balance = Math.max(0, ev.totalValue - ev.depositPaid);
+      const pctPaid = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+
+      document.getElementById('ficha-content').innerHTML = `
+        <!-- Status & Header Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">${ev.title}</h3>
+              <p class="text-xs text-slate-500">Cliente: ${ev.clientName} • ${ev.clientPhone}</p>
+            </div>
+            <select onchange="changeEventStatus('${ev.id}', this.value)" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50">
+              ${Object.entries(STATUS_CONFIG).map(([k, v]) => `<option value="${k}" ${ev.status === k ? 'selected' : ''}>Status: ${v.label}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-slate-50 p-2.5 rounded-xl">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Data</p>
+              <p class="font-bold text-slate-800">${formatDateBR(ev.eventDate)}</p>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Montagem / Início</p>
+              <p class="font-bold text-slate-800">${ev.setupTime} / ${ev.startTime}</p>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Convidados</p>
+              <p class="font-bold text-slate-800">${ev.guests} pessoas</p>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Local</p>
+              <p class="font-bold text-slate-800 truncate">${ev.location}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financeiro Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-900">💰 Controle Financeiro</h4>
+            <span class="text-xs font-bold ${balance === 0 ? 'text-emerald-600' : 'text-amber-600'}">${pctPaid}% quitado</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <p class="text-[10px] text-slate-500">Valor Total</p>
+              <p class="text-sm font-black text-slate-900">${formatBRL(ev.totalValue)}</p>
+            </div>
+            <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+              <p class="text-[10px] text-emerald-700">Sinal / Pago</p>
+              <p class="text-sm font-black text-emerald-700">${formatBRL(ev.depositPaid)}</p>
+            </div>
+            <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+              <p class="text-[10px] text-amber-800">Saldo Restante</p>
+              <p class="text-sm font-black text-amber-700">${formatBRL(balance)}</p>
+            </div>
+          </div>
+
+          ${balance > 0 ? `
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${ev.depositPaid === 0 ? `<button onclick="payDeposit('${ev.id}', 0.5)" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition">✅ Registrar Sinal (50%) e Travar Data</button>` : ''}
+              <button onclick="payFullBalance('${ev.id}')" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition">💳 Quitar Saldo Restante</button>
+            </div>
+          ` : `<p class="text-xs font-semibold text-emerald-700 bg-emerald-50 p-2.5 rounded-xl text-center">✅ Evento 100% quitado!</p>`}
+        </div>
+
+        <!-- Cardápio & Observações Operacionais -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <h4 class="text-sm font-bold text-slate-900">🍽️ Cardápio &amp; Detalhes Operacionais</h4>
+          <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-700 space-y-1.5">
+            <p><strong class="text-slate-900">Pacote:</strong> ${ev.packageName}</p>
+            <p><strong class="text-slate-900">Itens:</strong> ${ev.menuSummary}</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Observações / Restrições Alimentares (Cozinha)</label>
+            <textarea id="ficha-notes-input" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">${ev.notes}</textarea>
+            <div class="flex justify-between items-center mt-2">
+              <button onclick="navigate('escala', '${ev.id}')" class="text-xs font-bold text-amber-700 hover:underline">Ver Escala de Equipe →</button>
+              <button onclick="saveFichaNotes('${ev.id}')" class="bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Salvar Observações</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeEventStatus(id, newStatus) {
+      const ev = events.find(e => e.id === id);
+      if (ev) {
+        ev.status = newStatus;
+        showToast(`Status alterado para ${STATUS_CONFIG[newStatus].label}`);
+        renderFicha();
+      }
+    }
+
+    function payDeposit(id, pct) {
+      const ev = events.find(e => e.id === id);
+      if (ev) {
+        ev.depositPaid = Math.round(ev.totalValue * pct);
+        if (ev.status === 'ORÇADO') ev.status = 'SINAL_PAGO';
+        showToast('💰 Sinal registrado! Data travada no pipeline.');
+        renderFicha();
+      }
+    }
+
+    function payFullBalance(id) {
+      const ev = events.find(e => e.id === id);
+      if (ev) {
+        ev.depositPaid = ev.totalValue;
+        showToast('✅ Saldo restante quitado!');
+        renderFicha();
+      }
+    }
+
+    function saveFichaNotes(id) {
+      const ev = events.find(e => e.id === id);
+      if (ev) {
+        ev.notes = document.getElementById('ficha-notes-input').value;
+        showToast('📝 Observações operacionais salvas!');
+      }
+    }
+
+    // ==================== TELA 4: ESCALA DE EQUIPE ====================
+    function renderEscala() {
+      populateEventSelect('escala-event-select');
+      const ev = getSelectedEvent();
+      const totalSlots = Object.values(ev.slots).reduce((a, b) => a + b, 0);
+      const confirmedCount = ev.assignments.filter(a => a.status === 'CONFIRMADO').length;
+      const pendingCount = ev.assignments.filter(a => a.status === 'PENDENTE').length;
+      const openSlots = Math.max(0, totalSlots - confirmedCount);
+
+      document.getElementById('escala-content').innerHTML = `
+        <!-- Vagas Summary -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${ev.title}</h3>
+              <p class="text-xs text-slate-500">📅 ${formatDateBR(ev.eventDate)} • Chegada equipe: ${ev.setupTime}</p>
+            </div>
+            <span class="text-xs font-black px-2.5 py-1 rounded-full ${openSlots === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${confirmedCount}/${totalSlots} confirmados
+            </span>
+          </div>
+
+          <!-- Steppers for Slots -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            ${['Garçom', 'Cozinha', 'Barman'].map(role => `
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                <p class="text-[11px] font-bold text-slate-700">${role}</p>
+                <div class="flex items-center justify-center gap-2 mt-1.5">
+                  <button onclick="updateSlot('${ev.id}', '${role}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
+                  <span class="text-sm font-black text-slate-900">${ev.slots[role] || 0}</span>
+                  <button onclick="updateSlot('${ev.id}', '${role}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-xs">+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs">
+              <p class="font-bold">Link de Confirmação Individual</p>
+              <p class="text-[11px] text-slate-400">Substitui o grupo temporário do WhatsApp</p>
+            </div>
+            <button onclick="copyGeneralInvite('${ev.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl whitespace-nowrap">
+              🔗 Copiar Convite Geral
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Add Staff -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Escalar Profissional</h4>
+          <div class="flex gap-2">
+            <select id="add-staff-select" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+              ${STAFF_POOL.map(s => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('')}
+            </select>
+            <button onclick="addStaffToEvent('${ev.id}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl whitespace-nowrap">+ Escalar</button>
+          </div>
+        </div>
+
+        <!-- Staff Assignments List -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-900">Lista de Escalados (${ev.assignments.length})</h4>
+            <span class="text-[11px] text-slate-500">${pendingCount} pendente(s)</span>
+          </div>
+
+          ${ev.assignments.length === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">Nenhum profissional escalado ainda.</p>` : `
+            <div class="divide-y divide-slate-100">
+              ${ev.assignments.map((a, idx) => {
+                const badgeClass = a.status === 'CONFIRMADO'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : a.status === 'RECUSADO'
+                  ? 'bg-rose-100 text-rose-800'
+                  : 'bg-amber-100 text-amber-800';
+                return `
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">${a.name}</p>
+                      <p class="text-[11px] text-slate-500">${a.role}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="toggleStaffStatus('${ev.id}', ${idx})" title="Simular mudança de resposta" class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">
+                        ${a.status}
+                      </button>
+                      <button onclick="copyIndividualInvite('${ev.id}', '${a.name}', '${a.role}')" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-semibold text-slate-700" title="Copiar link de convite">
+                        🔗 Link
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <p class="text-[10px] text-slate-400 italic pt-1">* Dica do protótipo: clique no badge de status (PENDENTE/CONFIRMADO) para simular a resposta do freelancer pelo link.</p>
+          `}
+        </div>
+      `;
+    }
+
+    function updateSlot(eventId, role, delta) {
+      const ev = events.find(e => e.id === eventId);
+      if (ev) {
+        ev.slots[role] = Math.max(0, (ev.slots[role] || 0) + delta);
+        renderEscala();
+      }
+    }
+
+    function addStaffToEvent(eventId) {
+      const ev = events.find(e => e.id === eventId);
+      const staffId = document.getElementById('add-staff-select').value;
+      const person = STAFF_POOL.find(s => s.id === staffId);
+      if (!ev || !person) return;
+
+      if (ev.assignments.some(a => a.staffId === person.id)) {
+        showToast('⚠️ Profissional já está na lista deste evento.');
+        return;
+      }
+      ev.assignments.push({ staffId: person.id, name: person.name, role: person.role, status: 'PENDENTE' });
+      showToast(`📩 ${person.name} adicionado como Pendente!`);
+      renderEscala();
+    }
+
+    function toggleStaffStatus(eventId, idx) {
+      const ev = events.find(e => e.id === eventId);
+      if (!ev) return;
+      const order = ['PENDENTE', 'CONFIRMADO', 'RECUSADO'];
+      const curr = ev.assignments[idx].status;
+      ev.assignments[idx].status = order[(order.indexOf(curr) + 1) % order.length];
+      renderEscala();
+    }
+
+    function copyGeneralInvite(eventId) {
+      const ev = events.find(e => e.id === eventId);
+      const msg = `Olá! Você foi convocado para o evento *${ev.title}* em ${formatDateBR(ev.eventDate)} (${ev.location}), chegada às ${ev.setupTime}.\nConfirme sua presença em 1 clique: https://buffetmax.app/confirmar/${ev.id}`;
+      copyToClipboard(msg, '🔗 Convite geral copiado para o WhatsApp!');
+    }
+
+    function copyIndividualInvite(eventId, name, role) {
+      const ev = events.find(e => e.id === eventId);
+      const msg = `Oi *${name}*! Vaga de *${role}* no evento *${ev.title}* (${formatDateBR(ev.eventDate)}, ${ev.location}, chegada ${ev.setupTime}).\nConfirme aqui: https://buffetmax.app/c/${ev.id}/${encodeURIComponent(name.split(' ')[0].toLowerCase())}`;
+      copyToClipboard(msg, `🔗 Link de ${name} copiado!`);
+    }
+
+    // ==================== INIT ====================
+    document.getElementById('calc-date').value = '2026-11-28';
+    navigate('pipeline');
+  </script>
+</body>
+</html>
