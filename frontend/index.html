@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuffetMax — Entrar</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./src/css/styles.css" />
 </head>
 <body class="bg-slate-950 text-slate-900 min-h-screen flex items-center justify-center p-4">
   <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
@@ -70,7 +70,7 @@
   </div>
 
   <script type="module">
-    import { apiFetch, getToken, setSession } from './src/js/api.js';
+    import { apiFetch, getToken, setSession, withLoading } from './src/js/api.js';
 
     if (getToken()) {
       window.location.href = 'app.html';
@@ -110,48 +110,62 @@
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearError();
-      try {
-        const res = await apiFetch(
-          '/auth/login',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              email: document.getElementById('login-email').value,
-              password: document.getElementById('login-password').value
-            })
-          },
-          { auth: false }
-        );
-        setSession(res.token, res.user);
-        window.location.href = 'app.html';
-      } catch (err) {
-        showError(err.message);
-      }
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
+      await withLoading(
+        submitBtn,
+        async () => {
+          try {
+            const res = await apiFetch(
+              '/auth/login',
+              {
+                method: 'POST',
+                body: JSON.stringify({
+                  email: document.getElementById('login-email').value,
+                  password: document.getElementById('login-password').value
+                })
+              },
+              { auth: false }
+            );
+            setSession(res.token, res.user);
+            window.location.href = 'app.html';
+          } catch (err) {
+            showError(err.message);
+          }
+        },
+        'Entrando...'
+      );
     });
 
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearError();
-      try {
-        const res = await apiFetch(
-          '/auth/register',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              name: document.getElementById('reg-name').value,
-              buffetName: document.getElementById('reg-buffet').value,
-              phone: document.getElementById('reg-phone').value,
-              email: document.getElementById('reg-email').value,
-              password: document.getElementById('reg-password').value
-            })
-          },
-          { auth: false }
-        );
-        setSession(res.token, res.user);
-        window.location.href = 'app.html';
-      } catch (err) {
-        showError(err.message);
-      }
+      const submitBtn = registerForm.querySelector('button[type="submit"]');
+      await withLoading(
+        submitBtn,
+        async () => {
+          try {
+            const res = await apiFetch(
+              '/auth/register',
+              {
+                method: 'POST',
+                body: JSON.stringify({
+                  name: document.getElementById('reg-name').value,
+                  buffetName: document.getElementById('reg-buffet').value,
+                  phone: document.getElementById('reg-phone').value,
+                  email: document.getElementById('reg-email').value,
+                  password: document.getElementById('reg-password').value
+                })
+              },
+              { auth: false }
+            );
+            setSession(res.token, res.user);
+            window.location.href = 'app.html';
+          } catch (err) {
+            showError(err.message);
+          }
+        },
+        'Criando conta...'
+      );
     });
   </script>
 </body>

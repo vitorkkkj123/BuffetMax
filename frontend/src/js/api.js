@@ -73,3 +73,18 @@ export function formatDateBR(isoDate) {
   const [y, m, d] = String(isoDate).slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 }
+
+export async function withLoading(button, asyncFn, loadingText = 'Salvando...') {
+  if (!button || button.disabled) return;
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.classList.add('opacity-60', 'cursor-not-allowed');
+  button.textContent = loadingText;
+  try {
+    return await asyncFn();
+  } finally {
+    button.disabled = false;
+    button.classList.remove('opacity-60', 'cursor-not-allowed');
+    button.textContent = originalText;
+  }
+}

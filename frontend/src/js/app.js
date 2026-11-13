@@ -1,4 +1,4 @@
-import { apiFetch, clearSession, formatBRL, formatDateBR, getStoredUser } from './api.js';
+import { apiFetch, clearSession, formatBRL, formatDateBR, getStoredUser, withLoading } from './api.js';
 
 const STATUS_CONFIG = {
   ORÇADO: { label: 'Orçado', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
@@ -9,6 +9,8 @@ const STATUS_CONFIG = {
 
 let eventsCache = [];
 let staffPool = [];
+let packagesCache = [];
+let selectedPackageId = null;
 let currentFilter = 'ALL';
 let selectedEventId = null;
 
@@ -52,7 +54,7 @@ async function navigate(screen, eventId = null) {
   });
 
   if (screen === 'pipeline') await loadAndRenderPipeline();
-  if (screen === 'orcamento') updateCalculatorUI();
+  if (screen === 'orcamento') await loadAndRenderCalculator();
   if (screen === 'ficha') await loadAndRenderFicha();
   if (screen === 'escala') await loadAndRenderEscala();
 }
@@ -178,7 +180,83 @@ function renderPipeline() {
   listEl.querySelectorAll('[data-go-ficha]').forEach((b) => b.addEventListener('click', () => navigate('ficha', b.dataset.goFicha)));
 }
 
-// ==================== CALCULADORA ====================
+// ==================== CALCULADORA & PACOTES ====================
+async function loadAndRenderCalculator() {
+  try {
+    const { packages } = await apiFetch('/packages');
+    packagesCache = packages;
+    if (!selectedPackageId || !packagesCache.some((p) => p.id === selectedPackageId)) {
+      selectedPackageId = packagesCache[0]?.id || null;
+    }
+    renderPackagesList();
+    updateCalculatorUI();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function renderPackagesList() {
+  const listEl = document.getElementById('calc-packages-list');
+  if (packagesCache.length === 0) {
+    listEl.innerHTML = `<p class="text-xs text-rose-600">Nenhum pacote cadastrado. Clique em "Gerenciar Pacotes" para criar um.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = packagesCache
+    .map((p) => {
+      const checked = p.id === selectedPackageId;
+      return `
+        <label class="flex items-center justify-between p-2.5 border rounded-xl cursor-pointer ${checked ? 'border-amber-400 bg-amber-50/40' : 'border-slate-200'}">
+          <div class="flex items-center gap-2.5">
+            <input type="radio" name="calc-pkg" value="${p.pricePerGuest}" data-id="${p.id}" data-name="${p.name}" ${checked ? 'checked' : ''} class="accent-amber-500" />
+            <div>
+              <p class="text-xs font-bold text-slate-800">${p.name}</p>
+              ${p.description ? `<p class="text-[11px] text-slate-500">${p.description}</p>` : ''}
+            </div>
+          </div>
+          <span class="text-xs font-bold text-slate-700 whitespace-nowrap">${formatBRL(p.pricePerGuest)}/p</span>
+        </label>`;
+    })
+    .join('');
+
+  listEl.querySelectorAll('input[name="calc-pkg"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      selectedPackageId = radio.dataset.id;
+      renderPackagesList();
+      updateCalculatorUI();
+    });
+  });
+}
+
+function renderPackagesModal() {
+  const modalList = document.getElementById('packages-modal-list');
+  if (packagesCache.length === 0) {
+    modalList.innerHTML = `<p class="py-4 text-center text-slate-400">Nenhum pacote cadastrado.</p>`;
+    return;
+  }
+  modalList.innerHTML = packagesCache
+    .map(
+      (p) => `
+      <div class="py-2.5 flex items-center justify-between gap-2">
+        <div>
+          <p class="font-bold text-slate-900">${p.name} — ${formatBRL(p.pricePerGuest)}/p</p>
+          ${p.description ? `<p class="text-[11px] text-slate-500">${p.description}</p>` : ''}
+        </div>
+        <button data-del-pkg="${p.id}" class="text-xs text-rose-600 font-bold px-2 py-1 rounded-lg hover:bg-rose-50">&times;</button>
+      </div>`
+    )
+    .join('');
+
+  modalList.querySelectorAll('[data-del-pkg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await apiFetch(`/packages/${btn.dataset.delPkg}`, { method: 'DELETE' });
+      showToast('Pacote removido!');
+      await loadAndRenderCalculator();
+      renderPackagesModal();
+    });
+  });
+}
+
 function getCalcData() {
   const clientName = document.getElementById('calc-client').value.trim();
   const clientPhone = document.getElementById('calc-phone').value.trim();
@@ -187,8 +265,8 @@ function getCalcData() {
   const location = document.getElementById('calc-location').value.trim();
   const guestsCount = Number(document.getElementById('calc-guests').value || 100);
   const pkg = document.querySelector('input[name="calc-pkg"]:checked');
-  const pricePerGuest = Number(pkg.value);
-  const packageName = pkg.dataset.name;
+  const pricePerGuest = pkg ? Number(pkg.value) : 0;
+  const packageName = pkg ? pkg.dataset.name : 'Personalizado';
 
   let extrasPerGuest = 0;
   let extrasFixed = 0;
@@ -308,26 +386,35 @@ async function loadAndRenderFicha() {
     await loadAndRenderPipeline();
   });
 
-  document.getElementById('btn-pay-signal')?.addEventListener('click', async () => {
-    await apiFetch(`/events/${ev.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ depositPaid: Math.round(ev.totalValue * 0.5), status: 'SINAL_PAGO' })
-    });
-    showToast('Sinal registrado!');
-    await loadAndRenderFicha();
-  });
+  const btnPaySignal = document.getElementById('btn-pay-signal');
+  btnPaySignal?.addEventListener('click', () =>
+    withLoading(btnPaySignal, async () => {
+      await apiFetch(`/events/${ev.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ depositPaid: Math.round(ev.totalValue * 0.5), status: 'SINAL_PAGO' })
+      });
+      showToast('Sinal registrado!');
+      await loadAndRenderFicha();
+    })
+  );
 
-  document.getElementById('btn-pay-full')?.addEventListener('click', async () => {
-    await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ depositPaid: ev.totalValue }) });
-    showToast('Saldo quitado!');
-    await loadAndRenderFicha();
-  });
+  const btnPayFull = document.getElementById('btn-pay-full');
+  btnPayFull?.addEventListener('click', () =>
+    withLoading(btnPayFull, async () => {
+      await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ depositPaid: ev.totalValue }) });
+      showToast('Saldo quitado!');
+      await loadAndRenderFicha();
+    })
+  );
 
-  document.getElementById('btn-save-notes').addEventListener('click', async () => {
-    const operationalNotes = document.getElementById('ficha-notes').value;
-    await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ operationalNotes }) });
-    showToast('Observações salvas!');
-  });
+  const btnSaveNotes = document.getElementById('btn-save-notes');
+  btnSaveNotes.addEventListener('click', () =>
+    withLoading(btnSaveNotes, async () => {
+      const operationalNotes = document.getElementById('ficha-notes').value;
+      await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ operationalNotes }) });
+      showToast('Observações salvas!');
+    })
+  );
 }
 
 // ==================== ESCALA ====================
@@ -438,38 +525,45 @@ async function loadAndRenderEscala() {
     });
   });
 
-  document.getElementById('new-staff-form').addEventListener('submit', async (e) => {
+  const newStaffForm = document.getElementById('new-staff-form');
+  newStaffForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      await apiFetch('/staff', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: document.getElementById('staff-name').value,
-          role: document.getElementById('staff-role').value,
-          phone: document.getElementById('staff-phone').value
-        })
-      });
-      showToast('Profissional cadastrado!');
-      await loadAndRenderEscala();
-    } catch (err) {
-      showToast(err.message);
-    }
+    const btn = newStaffForm.querySelector('button[type="submit"]');
+    await withLoading(btn, async () => {
+      try {
+        await apiFetch('/staff', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('staff-name').value,
+            role: document.getElementById('staff-role').value,
+            phone: document.getElementById('staff-phone').value
+          })
+        });
+        showToast('Profissional cadastrado!');
+        await loadAndRenderEscala();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
   });
 
-  document.getElementById('btn-assign-staff').addEventListener('click', async () => {
-    const staffMemberId = document.getElementById('assign-staff-select').value;
-    if (!staffMemberId) return showToast('Cadastre um profissional primeiro.');
-    try {
-      await apiFetch(`/events/${ev.id}/assignments`, {
-        method: 'POST',
-        body: JSON.stringify({ staffMemberId })
-      });
-      showToast('Profissional escalado!');
-      await loadAndRenderEscala();
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
+  const btnAssignStaff = document.getElementById('btn-assign-staff');
+  btnAssignStaff.addEventListener('click', () =>
+    withLoading(btnAssignStaff, async () => {
+      const staffMemberId = document.getElementById('assign-staff-select').value;
+      if (!staffMemberId) return showToast('Cadastre um profissional primeiro.');
+      try {
+        await apiFetch(`/events/${ev.id}/assignments`, {
+          method: 'POST',
+          body: JSON.stringify({ staffMemberId })
+        });
+        showToast('Profissional escalado!');
+        await loadAndRenderEscala();
+      } catch (err) {
+        showToast(err.message);
+      }
+    })
+  );
 
   container.querySelectorAll('[data-copy-invite]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -509,8 +603,41 @@ document.getElementById('pipeline-search').addEventListener('input', renderPipel
 ['calc-guests', 'calc-date', 'calc-signal-pct'].forEach((id) => {
   document.getElementById(id).addEventListener('input', updateCalculatorUI);
 });
-document.querySelectorAll('input[name="calc-pkg"], .calc-extra').forEach((el) => {
+document.querySelectorAll('.calc-extra').forEach((el) => {
   el.addEventListener('change', updateCalculatorUI);
+});
+
+document.getElementById('btn-manage-packages').addEventListener('click', () => {
+  renderPackagesModal();
+  document.getElementById('packages-modal').classList.remove('hidden');
+});
+
+document.getElementById('btn-close-packages').addEventListener('click', () => {
+  document.getElementById('packages-modal').classList.add('hidden');
+});
+
+const newPkgForm = document.getElementById('new-package-form');
+newPkgForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = newPkgForm.querySelector('button[type="submit"]');
+  await withLoading(btn, async () => {
+    try {
+      await apiFetch('/packages', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('pkg-name').value,
+          pricePerGuest: document.getElementById('pkg-price').value,
+          description: document.getElementById('pkg-desc').value
+        })
+      });
+      newPkgForm.reset();
+      showToast('Pacote adicionado!');
+      await loadAndRenderCalculator();
+      renderPackagesModal();
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 });
 
 document.getElementById('btn-copy-wa').addEventListener('click', () => {
@@ -519,43 +646,46 @@ document.getElementById('btn-copy-wa').addEventListener('click', () => {
   copyText(msg, 'Proposta copiada para o WhatsApp!');
 });
 
-document.getElementById('btn-save-quote').addEventListener('click', async () => {
+const btnSaveQuote = document.getElementById('btn-save-quote');
+btnSaveQuote.addEventListener('click', () => {
   const d = getCalcData();
   if (!d.clientName || !d.eventDate || !d.location) {
     return showToast('Preencha Cliente, Data e Local.');
   }
-  try {
-    const res = await apiFetch('/events', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: `${d.type} ${d.clientName}`,
-        clientName: d.clientName,
-        clientPhone: d.clientPhone,
-        eventDate: d.eventDate,
-        location: d.location,
-        guestsCount: d.guestsCount,
-        menuSummary: `Pacote ${d.packageName}. ${d.extras.map((e) => e.label).join(', ')}`,
-        totalValue: d.totalValue,
-        depositPaid: 0,
-        slotsWaiter: Math.max(2, Math.ceil(d.guestsCount / 30)),
-        slotsKitchen: 2,
-        slotsBar: 1,
-        quote: {
-          packageName: d.packageName,
-          pricePerGuest: d.pricePerGuest,
-          extras: d.extras,
-          extrasTotal: d.extrasTotal,
-          depositPercentage: d.depositPct,
-          calculatedTotal: d.totalValue
-        }
-      })
-    });
-    selectedEventId = res.event.id;
-    showToast('Orçamento salvo no Pipeline!');
-    await navigate('pipeline');
-  } catch (err) {
-    showToast(err.message);
-  }
+  return withLoading(btnSaveQuote, async () => {
+    try {
+      const res = await apiFetch('/events', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: `${d.type} ${d.clientName}`,
+          clientName: d.clientName,
+          clientPhone: d.clientPhone,
+          eventDate: d.eventDate,
+          location: d.location,
+          guestsCount: d.guestsCount,
+          menuSummary: `Pacote ${d.packageName}. ${d.extras.map((e) => e.label).join(', ')}`,
+          totalValue: d.totalValue,
+          depositPaid: 0,
+          slotsWaiter: Math.max(2, Math.ceil(d.guestsCount / 30)),
+          slotsKitchen: 2,
+          slotsBar: 1,
+          quote: {
+            packageName: d.packageName,
+            pricePerGuest: d.pricePerGuest,
+            extras: d.extras,
+            extrasTotal: d.extrasTotal,
+            depositPercentage: d.depositPct,
+            calculatedTotal: d.totalValue
+          }
+        })
+      });
+      selectedEventId = res.event.id;
+      showToast('Orçamento salvo no Pipeline!');
+      await navigate('pipeline');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 });
 
 document.getElementById('ficha-event-select').addEventListener('change', (e) => {

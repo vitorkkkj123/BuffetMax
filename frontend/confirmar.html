@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuffetMax — Confirmação de Escala</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./src/css/styles.css" />
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex items-center justify-center p-4">
   <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-lg p-6 space-y-5">
@@ -43,7 +43,7 @@
   </div>
 
   <script type="module">
-    import { apiFetch, formatDateBR } from './src/js/api.js';
+    import { apiFetch, formatDateBR, withLoading } from './src/js/api.js';
 
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
@@ -94,25 +94,33 @@
       }
     }
 
-    async function respond(status) {
-      try {
-        const res = await apiFetch(
-          `/public/invites/${encodeURIComponent(token)}`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ status })
-          },
-          { auth: false }
-        );
-        renderStatus(res.confirmationStatus);
-      } catch (err) {
-        errorEl.textContent = err.message;
-        errorEl.classList.remove('hidden');
-      }
+    async function respond(button, status) {
+      await withLoading(
+        button,
+        async () => {
+          try {
+            const res = await apiFetch(
+              `/public/invites/${encodeURIComponent(token)}`,
+              {
+                method: 'PATCH',
+                body: JSON.stringify({ status })
+              },
+              { auth: false }
+            );
+            renderStatus(res.confirmationStatus);
+          } catch (err) {
+            errorEl.textContent = err.message;
+            errorEl.classList.remove('hidden');
+          }
+        },
+        'Enviando...'
+      );
     }
 
-    document.getElementById('btn-confirm').addEventListener('click', () => respond('CONFIRMADO'));
-    document.getElementById('btn-decline').addEventListener('click', () => respond('RECUSADO'));
+    const btnConfirm = document.getElementById('btn-confirm');
+    const btnDecline = document.getElementById('btn-decline');
+    btnConfirm.addEventListener('click', () => respond(btnConfirm, 'CONFIRMADO'));
+    btnDecline.addEventListener('click', () => respond(btnDecline, 'RECUSADO'));
     loadInvite();
   </script>
 </body>
