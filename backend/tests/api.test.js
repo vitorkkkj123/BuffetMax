@@ -169,5 +169,32 @@ describe('BuffetMax API Integration Tests', () => {
     });
     assert.equal(pubPatch.status, 200);
     assert.equal(pubPatch.data.confirmationStatus, 'CONFIRMADO');
+
+    // 7. Financial validation: depositPaid > totalValue rejected
+    const invalidDeposit = await api(`/api/events/${eventId}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ depositPaid: 999999 })
+    });
+    assert.equal(invalidDeposit.status, 400);
+
+    // 8. Configurable packages: seeded defaults + custom package creation
+    const listPkgs = await api('/api/packages', {
+      headers: { Authorization: `Bearer ${tokenA}` }
+    });
+    assert.equal(listPkgs.status, 200);
+    assert.equal(listPkgs.data.packages.length, 3);
+
+    const createPkg = await api('/api/packages', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({
+        name: 'Coffee Break Corporativo',
+        description: 'Salgados assados, frutas e café',
+        pricePerGuest: 55
+      })
+    });
+    assert.equal(createPkg.status, 201);
+    assert.equal(createPkg.data.pkg.pricePerGuest, 55);
   });
 });

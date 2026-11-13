@@ -144,6 +144,23 @@ export async function getEventById(req, res, next) {
 export async function createEvent(req, res, next) {
   try {
     const data = createEventSchema.parse(req.body);
+
+    let effectiveTotal = data.totalValue;
+    if (data.quote) {
+      const serverExtrasTotal = (data.quote.extras || []).reduce(
+        (sum, item) => sum + Number(item.amount || 0),
+        0
+      );
+      const effectiveExtrasTotal = data.quote.extrasTotal ?? serverExtrasTotal;
+      effectiveTotal = Number(
+        (data.guestsCount * data.quote.pricePerGuest + effectiveExtrasTotal).toFixed(2)
+      );
+    }
+
+    if (data.depositPaid > effectiveTotal) {
+      throw new AppError('O valor pago de sinal não pode ser maior que o valor total do evento.', 400);
+    }
+
     const eventId = crypto.randomUUID();
     const initialStatus = data.depositPaid > 0 ? 'SINAL_PAGO' : 'ORÇADO';
 
@@ -167,7 +184,7 @@ export async function createEvent(req, res, next) {
         data.menuSummary || null,
         data.operationalNotes || null,
         initialStatus,
-        data.totalValue,
+        effectiveTotal,
         data.depositPaid,
         data.slotsWaiter,
         data.slotsKitchen,
@@ -189,7 +206,7 @@ export async function createEvent(req, res, next) {
           JSON.stringify(data.quote.extras || []),
           data.quote.extrasTotal,
           data.quote.depositPercentage,
-          data.quote.calculatedTotal
+          effectiveTotal
         ]
       );
     }
@@ -209,6 +226,13 @@ export async function updateEvent(req, res, next) {
     const existing = await query('SELECT * FROM events WHERE id = $1 AND user_id = $2', [id, req.userId]);
     if (existing.rows.length === 0) {
       throw new AppError('Evento não encontrado.', 404);
+    }
+
+    const current = existing.rows[0];
+    const nextTotal = data.totalValue !== undefined ? data.totalValue : Number(current.total_value);
+    const nextDeposit = data.depositPaid !== undefined ? data.depositPaid : Number(current.deposit_paid);
+    if (nextDeposit > nextTotal) {
+      throw new AppError('O valor pago não pode ultrapassar o valor total do evento.', 400);
     }
 
     const columnMap = {

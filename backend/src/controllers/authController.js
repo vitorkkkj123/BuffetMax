@@ -5,6 +5,7 @@ import { query } from '../config/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { loginSchema, registerSchema } from '../validators/authValidator.js';
+import { seedDefaultPackagesForUser } from './packageController.js';
 
 function signToken(userId) {
   return jwt.sign({ sub: userId }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
@@ -28,6 +29,8 @@ export async function register(req, res, next) {
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [id, data.name, data.buffetName, normalizedEmail, passwordHash, data.phone || null]
     );
+
+    await seedDefaultPackagesForUser(id);
 
     const token = signToken(id);
     return res.status(201).json({
