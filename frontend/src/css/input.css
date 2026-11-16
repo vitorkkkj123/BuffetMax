@@ -1,3 +1,68 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #FAF9F6;
+    color: #1C1917;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Garante foco visível acessível em toda a aplicação */
+  :focus-visible {
+    outline: 2px solid #D97706;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Range slider editorial */
+input[type='range'].bm-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #E7E5E4;
+}
+
+input[type='range'].bm-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #D97706;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.25);
+  cursor: pointer;
+}
+
+input[type='range'].bm-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #D97706;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.25);
+  cursor: pointer;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background-color: #FFFFFF !important;
+  }
+}

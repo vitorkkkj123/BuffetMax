@@ -4,43 +4,96 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuffetMax — Confirmação de Escala</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/css/styles.css" />
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-lg p-6 space-y-5">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">BM</div>
-      <div>
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Convocação de Equipe</p>
-        <h1 id="buffet-name" class="text-base font-bold text-slate-900">Carregando...</h1>
+<body class="bg-canvas text-ink min-h-screen flex items-center justify-center p-4 sm:p-6">
+  <main class="w-full max-w-md">
+    <article class="bg-white border border-stone-200 rounded-3xl shadow-[0_8px_30px_rgb(28,25,23,0.05)] p-6 sm:p-7 space-y-5">
+      <!-- Header -->
+      <header class="flex items-center gap-3 pb-4 border-b border-stone-100">
+        <div class="w-11 h-11 rounded-2xl bg-stone-900 text-amber-400 font-display font-bold flex items-center justify-center text-base shrink-0">
+          BM
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Convocação de Equipe</p>
+          <h1 id="buffet-name" class="font-display text-lg font-bold text-stone-900 truncate">Carregando buffet...</h1>
+        </div>
+      </header>
+
+      <!-- Loading Skeleton State -->
+      <div id="invite-loading" class="space-y-4 py-2" aria-busy="true" aria-label="Carregando detalhes da escala">
+        <div class="bg-stone-100 rounded-2xl p-4 space-y-3 animate-pulse">
+          <div class="h-5 bg-stone-200 rounded-lg w-3/4"></div>
+          <div class="h-3.5 bg-stone-200 rounded w-1/2"></div>
+          <div class="h-3.5 bg-stone-200 rounded w-2/3"></div>
+          <div class="h-3.5 bg-stone-200 rounded w-5/6"></div>
+        </div>
+        <div class="h-11 bg-stone-100 rounded-xl animate-pulse"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="h-12 bg-stone-100 rounded-xl animate-pulse"></div>
+          <div class="h-12 bg-stone-100 rounded-xl animate-pulse"></div>
+        </div>
       </div>
-    </div>
 
-    <div id="invite-loading" class="text-xs text-slate-500 py-6 text-center">Buscando detalhes da escala...</div>
-    <div id="invite-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold p-3 rounded-xl"></div>
-
-    <div id="invite-card" class="hidden space-y-4">
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
-        <p class="text-sm font-bold text-slate-900" id="event-title"></p>
-        <p>👤 <strong>Profissional:</strong> <span id="staff-name"></span></p>
-        <p>💼 <strong>Função:</strong> <span id="assigned-role" class="font-bold text-amber-700"></span></p>
-        <p>📅 <strong>Data:</strong> <span id="event-date"></span></p>
-        <p>⏰ <strong>Chegada da Equipe:</strong> <span id="setup-time"></span> (Início: <span id="start-time"></span>)</p>
-        <p>📍 <strong>Local:</strong> <span id="event-location"></span></p>
-      </div>
-
-      <div id="status-banner" class="text-center text-xs font-bold py-2.5 px-3 rounded-xl"></div>
-
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="btn-confirm" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold text-xs py-3 rounded-xl transition">
-          ✅ Confirmar Presença
+      <!-- Error State -->
+      <div id="invite-error" role="alert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start gap-2.5 text-xs font-semibold">
+          <span aria-hidden="true">⚠️</span>
+          <p id="invite-error-text"></p>
+        </div>
+        <button id="btn-retry-invite" type="button" class="w-full min-h-[44px] bg-white border border-rose-200 hover:bg-rose-100/50 text-rose-800 font-bold text-xs rounded-xl transition">
+          Tentar novamente
         </button>
-        <button id="btn-decline" class="bg-rose-100 hover:bg-rose-200 active:scale-95 text-rose-800 font-bold text-xs py-3 rounded-xl transition">
-          ❌ Não Posso Ir
-        </button>
       </div>
-    </div>
-  </div>
+
+      <!-- Loaded Invite Content -->
+      <section id="invite-card" class="hidden space-y-4">
+        <div class="bg-canvas border border-stone-200 rounded-2xl p-4 space-y-3 text-sm">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Evento</p>
+            <h2 id="event-title" class="font-display text-lg font-bold text-stone-900 mt-0.5"></h2>
+          </div>
+
+          <dl class="grid grid-cols-1 gap-2.5 pt-2 border-t border-stone-200/80 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-stone-500 font-medium">Profissional</dt>
+              <dd id="staff-name" class="font-bold text-stone-900 text-right"></dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-stone-500 font-medium">Função</dt>
+              <dd><span id="assigned-role" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]"></span></dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-stone-500 font-medium">Data</dt>
+              <dd id="event-date" class="font-bold text-stone-900 text-right"></dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-stone-500 font-medium">Chegada / Início</dt>
+              <dd class="font-semibold text-stone-800 text-right"><span id="setup-time"></span> (Início: <span id="start-time"></span>)</dd>
+            </div>
+            <div class="pt-1 border-t border-stone-200/60">
+              <dt class="text-stone-500 font-medium mb-0.5">Local</dt>
+              <dd id="event-location" class="font-semibold text-stone-800"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div id="status-banner" aria-live="polite" class="text-center text-xs font-bold py-3 px-4 rounded-xl border"></div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button id="btn-confirm" type="button" class="min-h-[48px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs px-3 py-3 rounded-xl shadow-sm transition">
+            ✅ Confirmar Presença
+          </button>
+          <button id="btn-decline" type="button" class="min-h-[48px] bg-white hover:bg-rose-50 active:scale-[0.98] border border-rose-200 text-rose-700 font-bold text-xs px-3 py-3 rounded-xl transition">
+            ❌ Não Posso Ir
+          </button>
+        </div>
+      </section>
+    </article>
+  </main>
 
   <script type="module">
     import { apiFetch, formatDateBR, withLoading } from './src/js/api.js';
@@ -49,27 +102,39 @@
     const token = params.get('token');
     const loadingEl = document.getElementById('invite-loading');
     const errorEl = document.getElementById('invite-error');
+    const errorTextEl = document.getElementById('invite-error-text');
     const cardEl = document.getElementById('invite-card');
     const bannerEl = document.getElementById('status-banner');
+    const btnRetry = document.getElementById('btn-retry-invite');
+
+    function showError(msg) {
+      errorTextEl.textContent = msg;
+      errorEl.classList.remove('hidden');
+    }
 
     function renderStatus(status) {
       if (status === 'CONFIRMADO') {
-        bannerEl.className = 'text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-emerald-100 text-emerald-800';
+        bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800';
         bannerEl.textContent = '✅ Sua presença está CONFIRMADA!';
       } else if (status === 'RECUSADO') {
-        bannerEl.className = 'text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-rose-100 text-rose-800';
+        bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-800';
         bannerEl.textContent = '❌ Você informou que não poderá comparecer.';
       } else {
-        bannerEl.className = 'text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-amber-100 text-amber-800';
+        bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-amber-50 border-amber-200 text-amber-800';
         bannerEl.textContent = '⏳ Aguardando sua confirmação abaixo';
       }
     }
 
     async function loadInvite() {
+      errorEl.classList.add('hidden');
+      loadingEl.classList.remove('hidden');
+      cardEl.classList.add('hidden');
+
       if (!token) {
         loadingEl.classList.add('hidden');
-        errorEl.textContent = 'Link de convite inválido (token ausente).';
-        errorEl.classList.remove('hidden');
+        document.getElementById('buffet-name').textContent = 'Convite indisponível';
+        showError('Link de convite inválido ou incompleto. Peça um novo link ao coordenador do buffet.');
+        btnRetry.classList.add('hidden');
         return;
       }
 
@@ -89,12 +154,13 @@
         renderStatus(invite.confirmationStatus);
       } catch (err) {
         loadingEl.classList.add('hidden');
-        errorEl.textContent = err.message;
-        errorEl.classList.remove('hidden');
+        document.getElementById('buffet-name').textContent = 'Erro ao carregar';
+        showError(err.message || 'Não foi possível carregar os detalhes da sua escala.');
       }
     }
 
     async function respond(button, status) {
+      errorEl.classList.add('hidden');
       await withLoading(
         button,
         async () => {
@@ -109,8 +175,7 @@
             );
             renderStatus(res.confirmationStatus);
           } catch (err) {
-            errorEl.textContent = err.message;
-            errorEl.classList.remove('hidden');
+            showError(err.message || 'Não foi possível registrar sua resposta. Tente novamente.');
           }
         },
         'Enviando...'
@@ -121,6 +186,7 @@
     const btnDecline = document.getElementById('btn-decline');
     btnConfirm.addEventListener('click', () => respond(btnConfirm, 'CONFIRMADO'));
     btnDecline.addEventListener('click', () => respond(btnDecline, 'RECUSADO'));
+    btnRetry.addEventListener('click', loadInvite);
     loadInvite();
   </script>
 </body>

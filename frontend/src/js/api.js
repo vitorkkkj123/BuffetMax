@@ -74,6 +74,15 @@ export function formatDateBR(isoDate) {
   return `${d}/${m}/${y}`;
 }
 
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function withLoading(button, asyncFn, loadingText = 'Salvando...') {
   if (!button || button.disabled) return;
   const originalText = button.textContent;

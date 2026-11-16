@@ -4,70 +4,94 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuffetMax — Entrar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/css/styles.css" />
 </head>
-<body class="bg-slate-950 text-slate-900 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
-    <div class="flex items-center gap-3">
-      <div class="w-11 h-11 rounded-2xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-lg">
+<body class="bg-canvas text-ink min-h-screen flex flex-col justify-center items-center p-4 sm:p-6">
+  <main class="w-full max-w-md space-y-6">
+    <!-- Brand Header -->
+    <header class="text-center space-y-2">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-stone-900 text-amber-400 font-display font-bold text-xl shadow-sm">
         BM
       </div>
       <div>
-        <h1 class="text-xl font-black text-slate-900">BuffetMax</h1>
-        <p class="text-xs text-slate-500">Orçamentos, Sinais e Escala de Equipe sem caos</p>
+        <h1 class="font-display text-3xl font-bold tracking-tight text-stone-900">BuffetMax</h1>
+        <p class="text-sm text-stone-600 mt-1">Orçamentos, sinais e escala de equipe sem caos</p>
       </div>
-    </div>
+    </header>
 
-    <!-- Mode Tabs -->
-    <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-      <button id="tab-login" type="button" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm">Entrar</button>
-      <button id="tab-register" type="button" class="py-2 rounded-lg text-slate-500">Criar Conta</button>
-    </div>
+    <!-- Auth Card -->
+    <section class="bg-white border border-stone-200 rounded-3xl shadow-[0_8px_30px_rgb(28,25,23,0.05)] p-6 sm:p-8 space-y-6" aria-label="Autenticação">
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl border border-stone-200/70" role="tablist" aria-label="Modo de acesso">
+        <button id="tab-login" type="button" role="tab" aria-selected="true" class="min-h-[44px] py-2 rounded-lg bg-white text-stone-900 text-sm font-bold shadow-sm transition">
+          Entrar
+        </button>
+        <button id="tab-register" type="button" role="tab" aria-selected="false" class="min-h-[44px] py-2 rounded-lg text-stone-600 hover:text-stone-900 text-sm font-semibold transition">
+          Criar Conta
+        </button>
+      </div>
 
-    <div id="auth-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold p-3 rounded-xl"></div>
+      <!-- Error & Success Feedback -->
+      <div id="auth-error" role="alert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3.5 rounded-xl flex items-start gap-2">
+        <span aria-hidden="true">⚠️</span>
+        <span id="auth-error-text"></span>
+      </div>
 
-    <!-- Login Form -->
-    <form id="login-form" class="space-y-3.5">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
-        <input id="login-email" type="email" required placeholder="contato@seubuffet.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+      <div id="auth-success" role="status" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold p-3.5 rounded-xl flex items-center gap-2">
+        <span aria-hidden="true">✅</span>
+        <span id="auth-success-text"></span>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Senha</label>
-        <input id="login-password" type="password" required placeholder="••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-3 rounded-xl transition">
-        Acessar Painel →
-      </button>
-    </form>
 
-    <!-- Register Form -->
-    <form id="register-form" class="hidden space-y-3">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome</label>
-        <input id="reg-name" type="text" required placeholder="Ex: Carlos Silva" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Buffet</label>
-        <input id="reg-buffet" type="text" required placeholder="Ex: Buffet Sabor & Arte" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp</label>
-        <input id="reg-phone" type="tel" placeholder="(11) 99999-0000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
-        <input id="reg-email" type="email" required placeholder="contato@seubuffet.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Senha (mín. 6 caracteres)</label>
-        <input id="reg-password" type="password" minlength="6" required placeholder="••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-      </div>
-      <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm py-3 rounded-xl transition">
-        Criar Conta Grátis
-      </button>
-    </form>
-  </div>
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4" novalidate>
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-stone-800 mb-1.5">E-mail</label>
+          <input id="login-email" type="email" autocomplete="email" required placeholder="contato@seubuffet.com" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-stone-800 mb-1.5">Senha</label>
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <button type="submit" class="w-full min-h-[48px] bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+          Acessar Painel →
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden space-y-3.5" novalidate>
+        <div>
+          <label for="reg-name" class="block text-xs font-semibold text-stone-800 mb-1.5">Seu Nome</label>
+          <input id="reg-name" type="text" autocomplete="name" required placeholder="Ex: Carlos Silva" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div>
+          <label for="reg-buffet" class="block text-xs font-semibold text-stone-800 mb-1.5">Nome do Buffet</label>
+          <input id="reg-buffet" type="text" required placeholder="Ex: Buffet Sabor &amp; Arte" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div>
+          <label for="reg-phone" class="block text-xs font-semibold text-stone-800 mb-1.5">WhatsApp</label>
+          <input id="reg-phone" type="tel" autocomplete="tel" placeholder="(11) 99999-0000" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div>
+          <label for="reg-email" class="block text-xs font-semibold text-stone-800 mb-1.5">E-mail</label>
+          <input id="reg-email" type="email" autocomplete="email" required placeholder="contato@seubuffet.com" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold text-stone-800 mb-1.5">Senha (mín. 6 caracteres)</label>
+          <input id="reg-password" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <button type="submit" class="w-full min-h-[48px] bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">
+          Criar Conta Grátis
+        </button>
+      </form>
+    </section>
+
+    <footer class="text-center text-xs text-stone-500">
+      Gestão editorial e operacional para buffets modernos.
+    </footer>
+  </main>
 
   <script type="module">
     import { apiFetch, getToken, setSession, withLoading } from './src/js/api.js';
@@ -81,35 +105,58 @@
     const loginForm = document.getElementById('login-form');
     const registerForm = document.getElementById('register-form');
     const errorBox = document.getElementById('auth-error');
+    const errorText = document.getElementById('auth-error-text');
+    const successBox = document.getElementById('auth-success');
+    const successText = document.getElementById('auth-success-text');
 
     function showError(msg) {
-      errorBox.textContent = msg;
+      successBox.classList.add('hidden');
+      errorText.textContent = msg;
       errorBox.classList.remove('hidden');
     }
 
-    function clearError() {
+    function showSuccess(msg) {
       errorBox.classList.add('hidden');
+      successText.textContent = msg;
+      successBox.classList.remove('hidden');
     }
 
-    tabLogin.addEventListener('click', () => {
-      clearError();
-      tabLogin.className = 'py-2 rounded-lg bg-white text-slate-900 shadow-sm';
-      tabRegister.className = 'py-2 rounded-lg text-slate-500';
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-    });
+    function clearFeedback() {
+      errorBox.classList.add('hidden');
+      successBox.classList.add('hidden');
+    }
 
-    tabRegister.addEventListener('click', () => {
-      clearError();
-      tabRegister.className = 'py-2 rounded-lg bg-white text-slate-900 shadow-sm';
-      tabLogin.className = 'py-2 rounded-lg text-slate-500';
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
-    });
+    function switchMode(mode) {
+      clearFeedback();
+      const isLogin = mode === 'login';
+      tabLogin.setAttribute('aria-selected', String(isLogin));
+      tabRegister.setAttribute('aria-selected', String(!isLogin));
+
+      tabLogin.className = isLogin
+        ? 'min-h-[44px] py-2 rounded-lg bg-white text-stone-900 text-sm font-bold shadow-sm transition'
+        : 'min-h-[44px] py-2 rounded-lg text-stone-600 hover:text-stone-900 text-sm font-semibold transition';
+
+      tabRegister.className = !isLogin
+        ? 'min-h-[44px] py-2 rounded-lg bg-white text-stone-900 text-sm font-bold shadow-sm transition'
+        : 'min-h-[44px] py-2 rounded-lg text-stone-600 hover:text-stone-900 text-sm font-semibold transition';
+
+      loginForm.classList.toggle('hidden', !isLogin);
+      registerForm.classList.toggle('hidden', isLogin);
+    }
+
+    tabLogin.addEventListener('click', () => switchMode('login'));
+    tabRegister.addEventListener('click', () => switchMode('register'));
 
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      clearError();
+      clearFeedback();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!email || !password) {
+        return showError('Preencha seu e-mail e senha para continuar.');
+      }
+
       const submitBtn = loginForm.querySelector('button[type="submit"]');
       await withLoading(
         submitBtn,
@@ -119,17 +166,15 @@
               '/auth/login',
               {
                 method: 'POST',
-                body: JSON.stringify({
-                  email: document.getElementById('login-email').value,
-                  password: document.getElementById('login-password').value
-                })
+                body: JSON.stringify({ email, password })
               },
               { auth: false }
             );
             setSession(res.token, res.user);
+            showSuccess('Login confirmado! Abrindo seu painel...');
             window.location.href = 'app.html';
           } catch (err) {
-            showError(err.message);
+            showError(err.message || 'Não foi possível entrar. Verifique seus dados.');
           }
         },
         'Entrando...'
@@ -138,7 +183,17 @@
 
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      clearError();
+      clearFeedback();
+      const name = document.getElementById('reg-name').value.trim();
+      const buffetName = document.getElementById('reg-buffet').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      if (!name || !buffetName || !email || password.length < 6) {
+        return showError('Preencha nome, buffet, e-mail e senha com pelo menos 6 caracteres.');
+      }
+
       const submitBtn = registerForm.querySelector('button[type="submit"]');
       await withLoading(
         submitBtn,
@@ -148,20 +203,15 @@
               '/auth/register',
               {
                 method: 'POST',
-                body: JSON.stringify({
-                  name: document.getElementById('reg-name').value,
-                  buffetName: document.getElementById('reg-buffet').value,
-                  phone: document.getElementById('reg-phone').value,
-                  email: document.getElementById('reg-email').value,
-                  password: document.getElementById('reg-password').value
-                })
+                body: JSON.stringify({ name, buffetName, phone, email, password })
               },
               { auth: false }
             );
             setSession(res.token, res.user);
+            showSuccess('Conta criada com sucesso! Preparando seu painel...');
             window.location.href = 'app.html';
           } catch (err) {
-            showError(err.message);
+            showError(err.message || 'Não foi possível criar sua conta.');
           }
         },
         'Criando conta...'

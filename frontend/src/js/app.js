@@ -1,10 +1,10 @@
-import { apiFetch, clearSession, formatBRL, formatDateBR, getStoredUser, withLoading } from './api.js';
+import { apiFetch, clearSession, escapeHtml, formatBRL, formatDateBR, getStoredUser, withLoading } from './api.js';
 
 const STATUS_CONFIG = {
-  ORÇADO: { label: 'Orçado', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
-  SINAL_PAGO: { label: 'Sinal Pago', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-  SEMANA_EVENTO: { label: 'Semana do Evento', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
-  CONCLUIDO: { label: 'Concluído', badge: 'bg-blue-100 text-blue-800 border-blue-300' }
+  ORÇADO: { label: 'Orçado', badge: 'bg-stone-100 text-stone-700 border-stone-300' },
+  SINAL_PAGO: { label: 'Sinal Pago', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  SEMANA_EVENTO: { label: 'Semana do Evento', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+  CONCLUIDO: { label: 'Concluído', badge: 'bg-stone-900 text-white border-stone-900' }
 };
 
 let eventsCache = [];
@@ -13,16 +13,18 @@ let packagesCache = [];
 let selectedPackageId = null;
 let currentFilter = 'ALL';
 let selectedEventId = null;
+let toastTimer = null;
 
 function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
   toast.classList.remove('opacity-0');
   toast.classList.add('opacity-100');
-  setTimeout(() => {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     toast.classList.remove('opacity-100');
     toast.classList.add('opacity-0');
-  }, 2500);
+  }, 2600);
 }
 
 function copyText(text, msg) {
@@ -31,6 +33,35 @@ function copyText(text, msg) {
   } else {
     showToast(msg);
   }
+}
+
+function renderErrorCard(container, message, onRetry) {
+  container.innerHTML = `
+    <div role="alert" class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-3">
+      <p class="text-sm font-bold text-rose-800">⚠️ ${escapeHtml(message)}</p>
+      <button type="button" class="retry-btn min-h-[44px] px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100/50 text-rose-800 font-bold text-xs rounded-xl transition">
+        Tentar novamente
+      </button>
+    </div>
+  `;
+  container.querySelector('.retry-btn')?.addEventListener('click', onRetry);
+}
+
+function renderSkeletonCards(container, count = 3) {
+  container.innerHTML = Array.from({ length: count })
+    .map(
+      () => `
+      <div class="bg-white border border-stone-200 rounded-2xl p-5 space-y-3 animate-pulse">
+        <div class="flex justify-between">
+          <div class="h-5 w-24 bg-stone-200 rounded-full"></div>
+          <div class="h-5 w-20 bg-stone-200 rounded"></div>
+        </div>
+        <div class="h-5 w-2/3 bg-stone-200 rounded"></div>
+        <div class="h-3 w-1/2 bg-stone-100 rounded"></div>
+        <div class="h-8 w-full bg-stone-100 rounded-xl"></div>
+      </div>`
+    )
+    .join('');
 }
 
 async function navigate(screen, eventId = null) {
@@ -42,15 +73,15 @@ async function navigate(screen, eventId = null) {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     const active = btn.dataset.nav === screen;
     btn.className = active
-      ? 'nav-btn px-3 py-1.5 rounded-md transition bg-amber-500 text-slate-950 font-bold'
-      : 'nav-btn px-3 py-1.5 rounded-md transition text-slate-300 hover:text-white';
+      ? 'nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition bg-white text-stone-900 font-bold shadow-sm'
+      : 'nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition text-stone-600 hover:text-stone-900';
   });
 
   document.querySelectorAll('.mob-nav-btn').forEach((btn) => {
     const active = btn.dataset.nav === screen;
     btn.className = active
-      ? 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-amber-600 bg-amber-50/60 border-t-2 border-amber-500'
-      : 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500';
+      ? 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-amber-700 bg-amber-50/70 border-t-2 border-amber-600'
+      : 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500';
   });
 
   if (screen === 'pipeline') await loadAndRenderPipeline();
@@ -61,13 +92,16 @@ async function navigate(screen, eventId = null) {
 
 // ==================== PIPELINE ====================
 async function loadAndRenderPipeline() {
+  const listEl = document.getElementById('pipeline-list');
+  renderSkeletonCards(listEl, 2);
+
   try {
     const { events } = await apiFetch('/events');
     eventsCache = events;
     if (!selectedEventId && events.length > 0) selectedEventId = events[0].id;
     renderPipeline();
   } catch (err) {
-    showToast(err.message);
+    renderErrorCard(listEl, err.message || 'Não foi possível carregar os eventos.', loadAndRenderPipeline);
   }
 }
 
@@ -80,17 +114,17 @@ function renderPipeline() {
   }, 0);
 
   document.getElementById('pipeline-kpis').innerHTML = `
-    <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
-      <p class="text-[10px] font-semibold text-slate-500 uppercase">Ativos</p>
-      <p class="text-base font-black text-slate-900">${activeEvents.length} eventos</p>
+    <div class="bg-white border border-stone-200 rounded-2xl p-3 sm:p-4 shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+      <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Ativos</p>
+      <p class="font-display text-lg sm:text-xl font-bold text-stone-900 mt-0.5">${activeEvents.length} <span class="font-sans text-xs font-medium text-stone-500">eventos</span></p>
     </div>
-    <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
-      <p class="text-[10px] font-semibold text-slate-500 uppercase">Saldo a Receber</p>
-      <p class="text-base font-black text-amber-600">${formatBRL(balanceToReceive)}</p>
+    <div class="bg-white border border-stone-200 rounded-2xl p-3 sm:p-4 shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+      <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">A Receber</p>
+      <p class="font-display text-lg sm:text-xl font-bold text-amber-700 mt-0.5 truncate">${formatBRL(balanceToReceive)}</p>
     </div>
-    <div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
-      <p class="text-[10px] font-semibold text-slate-500 uppercase">Vagas Abertas</p>
-      <p class="text-base font-black text-rose-600">${openSlots} vagas</p>
+    <div class="bg-white border border-stone-200 rounded-2xl p-3 sm:p-4 shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+      <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Vagas Abertas</p>
+      <p class="font-display text-lg sm:text-xl font-bold ${openSlots > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${openSlots} <span class="font-sans text-xs font-medium text-stone-500">vagas</span></p>
     </div>
   `;
 
@@ -105,7 +139,7 @@ function renderPipeline() {
   const filtersEl = document.getElementById('pipeline-filters');
   filtersEl.innerHTML = filters
     .map(
-      (f) => `<button data-filter="${f.key}" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border ${currentFilter === f.key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${f.label}</button>`
+      (f) => `<button type="button" data-filter="${f.key}" class="filter-pill min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${currentFilter === f.key ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:border-stone-300'}">${f.label}</button>`
     )
     .join('');
 
@@ -125,7 +159,15 @@ function renderPipeline() {
 
   const listEl = document.getElementById('pipeline-list');
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">Nenhum evento encontrado. Clique em "+ Novo Orçamento" para começar.</div>`;
+    listEl.innerHTML = `
+      <div class="bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center space-y-3">
+        <p class="text-sm font-semibold text-stone-700">Nenhum evento encontrado</p>
+        <p class="text-xs text-stone-500">Ajuste os filtros ou crie um novo orçamento para começar.</p>
+        <button type="button" id="empty-new-quote" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+          + Novo Orçamento
+        </button>
+      </div>`;
+    listEl.querySelector('#empty-new-quote')?.addEventListener('click', () => navigate('orcamento'));
     return;
   }
 
@@ -138,40 +180,46 @@ function renderPipeline() {
       const confirmed = ev.confirmedStaffCount || 0;
 
       return `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
+        <article class="bg-white border border-stone-200 hover:border-stone-300 rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3.5 transition">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
-                <span class="text-xs font-semibold text-slate-500">📅 ${formatDateBR(ev.eventDate)}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
+                <span class="text-xs font-semibold text-stone-500">📅 ${formatDateBR(ev.eventDate)}</span>
               </div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1">${ev.title}</h3>
-              <p class="text-xs text-slate-500">📍 ${ev.location} • 👥 ${ev.guestsCount} conv.</p>
+              <h3 class="font-display text-base sm:text-lg font-bold text-stone-900 mt-1.5 truncate">${escapeHtml(ev.title)}</h3>
+              <p class="text-xs text-stone-500 mt-0.5">📍 ${escapeHtml(ev.location)} • 👥 ${ev.guestsCount} conv.</p>
             </div>
-            <div class="text-right">
-              <p class="text-xs text-slate-400">Total</p>
-              <p class="text-sm font-black text-slate-900">${formatBRL(ev.totalValue)}</p>
+            <div class="text-right shrink-0">
+              <p class="text-[11px] font-medium text-stone-400">Total</p>
+              <p class="text-base font-extrabold text-stone-900">${formatBRL(ev.totalValue)}</p>
             </div>
           </div>
 
-          <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5">
+          <div class="bg-canvas border border-stone-200/70 rounded-xl p-3 space-y-1.5">
             <div class="flex justify-between text-[11px]">
               <span class="text-emerald-700 font-semibold">Pago: ${formatBRL(ev.depositPaid)} (${pct}%)</span>
-              <span class="text-slate-600 font-semibold">Saldo: ${formatBRL(balance)}</span>
+              <span class="text-stone-600 font-semibold">Saldo: ${formatBRL(balance)}</span>
             </div>
-            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+            <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-600 rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold ${confirmed < totalSlots ? 'text-amber-700' : 'text-emerald-700'}">👷 Equipe: ${confirmed}/${totalSlots}</span>
-            <div class="flex gap-1.5">
-              <button data-go-escala="${ev.id}" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 rounded-lg">Escala</button>
-              <button data-go-ficha="${ev.id}" class="px-3 py-1.5 text-xs font-bold bg-slate-900 text-white rounded-lg">Abrir Ficha →</button>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="text-xs font-semibold ${confirmed < totalSlots ? 'text-amber-700' : 'text-emerald-700'}">
+              👷 Equipe: ${confirmed}/${totalSlots}
+            </span>
+            <div class="flex gap-2">
+              <button type="button" data-go-escala="${ev.id}" class="min-h-[40px] px-3.5 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl transition">
+                Escala
+              </button>
+              <button type="button" data-go-ficha="${ev.id}" class="min-h-[40px] px-4 py-1.5 text-xs font-bold bg-stone-900 hover:bg-stone-800 text-white rounded-xl transition">
+                Abrir Ficha →
+              </button>
             </div>
           </div>
-        </div>
+        </article>
       `;
     })
     .join('');
@@ -182,6 +230,7 @@ function renderPipeline() {
 
 // ==================== CALCULADORA & PACOTES ====================
 async function loadAndRenderCalculator() {
+  const listEl = document.getElementById('calc-packages-list');
   try {
     const { packages } = await apiFetch('/packages');
     packagesCache = packages;
@@ -191,14 +240,17 @@ async function loadAndRenderCalculator() {
     renderPackagesList();
     updateCalculatorUI();
   } catch (err) {
-    showToast(err.message);
+    listEl.innerHTML = `<p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">${escapeHtml(err.message || 'Erro ao carregar pacotes.')}</p>`;
   }
 }
 
 function renderPackagesList() {
   const listEl = document.getElementById('calc-packages-list');
   if (packagesCache.length === 0) {
-    listEl.innerHTML = `<p class="text-xs text-rose-600">Nenhum pacote cadastrado. Clique em "Gerenciar Pacotes" para criar um.</p>`;
+    listEl.innerHTML = `
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+        Nenhum pacote cadastrado. Clique em <strong>"Gerenciar Pacotes"</strong> acima para criar seu primeiro cardápio.
+      </div>`;
     return;
   }
 
@@ -206,15 +258,15 @@ function renderPackagesList() {
     .map((p) => {
       const checked = p.id === selectedPackageId;
       return `
-        <label class="flex items-center justify-between p-2.5 border rounded-xl cursor-pointer ${checked ? 'border-amber-400 bg-amber-50/40' : 'border-slate-200'}">
-          <div class="flex items-center gap-2.5">
-            <input type="radio" name="calc-pkg" value="${p.pricePerGuest}" data-id="${p.id}" data-name="${p.name}" ${checked ? 'checked' : ''} class="accent-amber-500" />
-            <div>
-              <p class="text-xs font-bold text-slate-800">${p.name}</p>
-              ${p.description ? `<p class="text-[11px] text-slate-500">${p.description}</p>` : ''}
+        <label class="min-h-[52px] flex items-center justify-between gap-3 p-3 border rounded-xl cursor-pointer transition ${checked ? 'border-amber-500 bg-amber-50/50 shadow-sm' : 'border-stone-200 hover:border-stone-300 bg-white'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="radio" name="calc-pkg" value="${p.pricePerGuest}" data-id="${p.id}" data-name="${escapeHtml(p.name)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-amber-600 shrink-0" />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-stone-900 truncate">${escapeHtml(p.name)}</p>
+              ${p.description ? `<p class="text-[11px] text-stone-500 truncate">${escapeHtml(p.description)}</p>` : ''}
             </div>
           </div>
-          <span class="text-xs font-bold text-slate-700 whitespace-nowrap">${formatBRL(p.pricePerGuest)}/p</span>
+          <span class="text-xs font-extrabold text-stone-800 whitespace-nowrap">${formatBRL(p.pricePerGuest)}/p</span>
         </label>`;
     })
     .join('');
@@ -231,29 +283,39 @@ function renderPackagesList() {
 function renderPackagesModal() {
   const modalList = document.getElementById('packages-modal-list');
   if (packagesCache.length === 0) {
-    modalList.innerHTML = `<p class="py-4 text-center text-slate-400">Nenhum pacote cadastrado.</p>`;
+    modalList.innerHTML = `<p class="py-5 text-center text-stone-400">Nenhum pacote cadastrado ainda.</p>`;
     return;
   }
   modalList.innerHTML = packagesCache
     .map(
       (p) => `
-      <div class="py-2.5 flex items-center justify-between gap-2">
-        <div>
-          <p class="font-bold text-slate-900">${p.name} — ${formatBRL(p.pricePerGuest)}/p</p>
-          ${p.description ? `<p class="text-[11px] text-slate-500">${p.description}</p>` : ''}
+      <div class="py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="font-bold text-stone-900 truncate">${escapeHtml(p.name)} — <span class="text-amber-700">${formatBRL(p.pricePerGuest)}/p</span></p>
+          ${p.description ? `<p class="text-[11px] text-stone-500 truncate">${escapeHtml(p.description)}</p>` : ''}
         </div>
-        <button data-del-pkg="${p.id}" class="text-xs text-rose-600 font-bold px-2 py-1 rounded-lg hover:bg-rose-50">&times;</button>
+        <button type="button" data-del-pkg="${p.id}" aria-label="Remover pacote ${escapeHtml(p.name)}" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-sm text-rose-600 font-bold rounded-xl hover:bg-rose-50 transition">&times;</button>
       </div>`
     )
     .join('');
 
   modalList.querySelectorAll('[data-del-pkg]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await apiFetch(`/packages/${btn.dataset.delPkg}`, { method: 'DELETE' });
-      showToast('Pacote removido!');
-      await loadAndRenderCalculator();
-      renderPackagesModal();
-    });
+    btn.addEventListener('click', () =>
+      withLoading(
+        btn,
+        async () => {
+          try {
+            await apiFetch(`/packages/${btn.dataset.delPkg}`, { method: 'DELETE' });
+            showToast('Pacote removido!');
+            await loadAndRenderCalculator();
+            renderPackagesModal();
+          } catch (err) {
+            showToast(err.message);
+          }
+        },
+        '...'
+      )
+    );
   });
 }
 
@@ -309,277 +371,390 @@ async function updateCalculatorUI() {
     } catch {
       warnEl.classList.add('hidden');
     }
+  } else {
+    warnEl.classList.add('hidden');
   }
 }
 
 // ==================== FICHA TÉCNICA ====================
 function populateSelect(selectId) {
   const sel = document.getElementById(selectId);
-  sel.innerHTML = eventsCache.map((e) => `<option value="${e.id}" ${e.id === selectedEventId ? 'selected' : ''}>${formatDateBR(e.eventDate)} — ${e.title}</option>`).join('');
+  if (eventsCache.length === 0) {
+    sel.innerHTML = `<option value="">Nenhum evento cadastrado</option>`;
+    return;
+  }
+  sel.innerHTML = eventsCache.map((e) => `<option value="${e.id}" ${e.id === selectedEventId ? 'selected' : ''}>${formatDateBR(e.eventDate)} — ${escapeHtml(e.title)}</option>`).join('');
 }
 
 async function loadAndRenderFicha() {
-  if (eventsCache.length === 0) {
-    const res = await apiFetch('/events');
-    eventsCache = res.events;
-  }
-  if (!selectedEventId && eventsCache.length > 0) selectedEventId = eventsCache[0].id;
-  populateSelect('ficha-event-select');
-
   const container = document.getElementById('ficha-content');
-  if (!selectedEventId) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500">Crie um orçamento primeiro para visualizar a ficha técnica.</div>`;
-    return;
-  }
+  renderSkeletonCards(container, 2);
 
-  const { event: ev, quotes } = await apiFetch(`/events/${selectedEventId}`);
-  const balance = Math.max(0, ev.totalValue - ev.depositPaid);
-  const pct = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+  try {
+    if (eventsCache.length === 0) {
+      const res = await apiFetch('/events');
+      eventsCache = res.events;
+    }
+    if (!selectedEventId && eventsCache.length > 0) selectedEventId = eventsCache[0].id;
+    populateSelect('ficha-event-select');
 
-  container.innerHTML = `
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    if (!selectedEventId) {
+      container.innerHTML = `
+        <div class="bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center space-y-3">
+          <p class="text-sm font-semibold text-stone-700">Nenhum evento disponível</p>
+          <p class="text-xs text-stone-500">Crie um orçamento primeiro para visualizar a ficha técnica.</p>
+          <button type="button" id="ficha-empty-cta" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+            + Criar Orçamento
+          </button>
+        </div>`;
+      container.querySelector('#ficha-empty-cta')?.addEventListener('click', () => navigate('orcamento'));
+      return;
+    }
+
+    const { event: ev, quotes } = await apiFetch(`/events/${selectedEventId}`);
+    const balance = Math.max(0, ev.totalValue - ev.depositPaid);
+    const pct = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+
+    container.innerHTML = `
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-xl font-bold text-stone-900">${escapeHtml(ev.title)}</h3>
+            <p class="text-xs text-stone-500 mt-0.5">Cliente: <strong class="text-stone-700">${escapeHtml(ev.clientName)}</strong> • ${escapeHtml(ev.clientPhone || '-')}</p>
+          </div>
+          <div>
+            <label for="ficha-status-select" class="sr-only">Alterar status do evento</label>
+            <select id="ficha-status-select" class="min-h-[40px] text-xs font-bold border border-stone-300 rounded-xl px-3 py-1.5 bg-canvas text-stone-800 focus:border-amber-600 focus:outline-none">
+              ${Object.entries(STATUS_CONFIG).map(([k, v]) => `<option value="${k}" ${ev.status === k ? 'selected' : ''}>Status: ${v.label}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Data</p><p class="font-bold text-stone-900 mt-0.5">${formatDateBR(ev.eventDate)}</p></div>
+          <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Montagem / Início</p><p class="font-bold text-stone-900 mt-0.5">${ev.setupTime || '-'} / ${ev.startTime || '-'}</p></div>
+          <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Convidados</p><p class="font-bold text-stone-900 mt-0.5">${ev.guestsCount} pessoas</p></div>
+          <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Local</p><p class="font-bold text-stone-900 mt-0.5 truncate">${escapeHtml(ev.location)}</p></div>
+        </div>
+      </article>
+
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
+        <div class="flex items-center justify-between">
+          <h4 class="font-display text-base font-bold text-stone-900">💰 Financeiro</h4>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">${pct}% quitado</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-canvas p-3 rounded-xl border border-stone-200"><p class="text-[10px] font-semibold text-stone-500 uppercase">Total</p><p class="text-sm sm:text-base font-extrabold text-stone-900 mt-0.5">${formatBRL(ev.totalValue)}</p></div>
+          <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200"><p class="text-[10px] font-semibold text-emerald-700 uppercase">Pago</p><p class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">${formatBRL(ev.depositPaid)}</p></div>
+          <div class="bg-amber-50 p-3 rounded-xl border border-amber-200"><p class="text-[10px] font-semibold text-amber-800 uppercase">Saldo</p><p class="text-sm sm:text-base font-extrabold text-amber-800 mt-0.5">${formatBRL(balance)}</p></div>
+        </div>
+        ${balance > 0 ? `
+          <div class="flex flex-wrap gap-2.5 no-print">
+            ${ev.depositPaid === 0 ? `<button type="button" id="btn-pay-signal" class="flex-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">✅ Registrar Sinal (50%)</button>` : ''}
+            <button type="button" id="btn-pay-full" class="flex-1 min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">💳 Quitar Saldo Total</button>
+          </div>
+        ` : ''}
+      </article>
+
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3">
+        <h4 class="font-display text-base font-bold text-stone-900">🍽️ Cardápio &amp; Observações</h4>
+        <p class="text-xs text-stone-700 bg-canvas border border-stone-200/70 p-3.5 rounded-xl">${escapeHtml(ev.menuSummary || (quotes[0] ? `Pacote: ${quotes[0].packageName}` : 'Sem resumo de cardápio.'))}</p>
         <div>
-          <h3 class="text-base font-bold">${ev.title}</h3>
-          <p class="text-xs text-slate-500">Cliente: ${ev.clientName} • ${ev.clientPhone || '-'}</p>
+          <label for="ficha-notes" class="block text-xs font-semibold text-stone-700 mb-1.5">Notas Operacionais</label>
+          <textarea id="ficha-notes" rows="3" class="w-full border border-stone-300 rounded-xl p-3 text-base sm:text-xs text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none" placeholder="Restrições alimentares, instruções de acesso...">${escapeHtml(ev.operationalNotes || '')}</textarea>
         </div>
-        <select id="ficha-status-select" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50">
-          ${Object.entries(STATUS_CONFIG).map(([k, v]) => `<option value="${k}" ${ev.status === k ? 'selected' : ''}>Status: ${v.label}</option>`).join('')}
-        </select>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div class="bg-slate-50 p-2.5 rounded-xl"><p class="text-[10px] text-slate-400">DATA</p><p class="font-bold">${formatDateBR(ev.eventDate)}</p></div>
-        <div class="bg-slate-50 p-2.5 rounded-xl"><p class="text-[10px] text-slate-400">MONTAGEM / INÍCIO</p><p class="font-bold">${ev.setupTime || '-'} / ${ev.startTime || '-'}</p></div>
-        <div class="bg-slate-50 p-2.5 rounded-xl"><p class="text-[10px] text-slate-400">CONVIDADOS</p><p class="font-bold">${ev.guestsCount} pessoas</p></div>
-        <div class="bg-slate-50 p-2.5 rounded-xl"><p class="text-[10px] text-slate-400">LOCAL</p><p class="font-bold truncate">${ev.location}</p></div>
-      </div>
-    </div>
-
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between"><h4 class="text-sm font-bold">💰 Financeiro</h4><span class="text-xs font-bold">${pct}% quitado</span></div>
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200"><p class="text-[10px] text-slate-500">Total</p><p class="text-sm font-black">${formatBRL(ev.totalValue)}</p></div>
-        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><p class="text-[10px] text-emerald-700">Pago</p><p class="text-sm font-black text-emerald-700">${formatBRL(ev.depositPaid)}</p></div>
-        <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200"><p class="text-[10px] text-amber-800">Saldo</p><p class="text-sm font-black text-amber-700">${formatBRL(balance)}</p></div>
-      </div>
-      ${balance > 0 ? `
-        <div class="flex flex-wrap gap-2">
-          ${ev.depositPaid === 0 ? `<button id="btn-pay-signal" class="flex-1 bg-emerald-500 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl">✅ Registrar Sinal (50%)</button>` : ''}
-          <button id="btn-pay-full" class="flex-1 bg-slate-900 text-white font-bold text-xs py-2.5 px-3 rounded-xl">💳 Quitar Saldo Total</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+          <button type="button" id="btn-delete-event" class="min-h-[44px] bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">Excluir Evento</button>
+          <button type="button" id="btn-save-notes" class="min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition">Salvar Observações</button>
         </div>
-      ` : ''}
-    </div>
+      </article>
+    `;
 
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <h4 class="text-sm font-bold">🍽️ Cardápio &amp; Observações</h4>
-      <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">${ev.menuSummary || (quotes[0] ? `Pacote: ${quotes[0].packageName}` : 'Sem resumo de cardápio.')}</p>
-      <textarea id="ficha-notes" rows="3" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs" placeholder="Restrições alimentares, instruções de acesso...">${ev.operationalNotes || ''}</textarea>
-      <div class="flex justify-end">
-        <button id="btn-save-notes" class="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">Salvar Observações</button>
-      </div>
-    </div>
-  `;
+    document.getElementById('ficha-status-select').addEventListener('change', async (e) => {
+      try {
+        await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) });
+        showToast('Status atualizado!');
+        const res = await apiFetch('/events');
+        eventsCache = res.events;
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
 
-  document.getElementById('ficha-status-select').addEventListener('change', async (e) => {
-    await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) });
-    showToast('Status atualizado!');
-    await loadAndRenderPipeline();
-  });
+    const btnPaySignal = document.getElementById('btn-pay-signal');
+    btnPaySignal?.addEventListener('click', () =>
+      withLoading(btnPaySignal, async () => {
+        try {
+          await apiFetch(`/events/${ev.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ depositPaid: Math.round(ev.totalValue * 0.5), status: 'SINAL_PAGO' })
+          });
+          const res = await apiFetch('/events');
+          eventsCache = res.events;
+          showToast('Sinal registrado!');
+          await loadAndRenderFicha();
+        } catch (err) {
+          showToast(err.message);
+        }
+      })
+    );
 
-  const btnPaySignal = document.getElementById('btn-pay-signal');
-  btnPaySignal?.addEventListener('click', () =>
-    withLoading(btnPaySignal, async () => {
-      await apiFetch(`/events/${ev.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ depositPaid: Math.round(ev.totalValue * 0.5), status: 'SINAL_PAGO' })
-      });
-      showToast('Sinal registrado!');
-      await loadAndRenderFicha();
-    })
-  );
+    const btnPayFull = document.getElementById('btn-pay-full');
+    btnPayFull?.addEventListener('click', () =>
+      withLoading(btnPayFull, async () => {
+        try {
+          await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ depositPaid: ev.totalValue }) });
+          const res = await apiFetch('/events');
+          eventsCache = res.events;
+          showToast('Saldo quitado!');
+          await loadAndRenderFicha();
+        } catch (err) {
+          showToast(err.message);
+        }
+      })
+    );
 
-  const btnPayFull = document.getElementById('btn-pay-full');
-  btnPayFull?.addEventListener('click', () =>
-    withLoading(btnPayFull, async () => {
-      await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ depositPaid: ev.totalValue }) });
-      showToast('Saldo quitado!');
-      await loadAndRenderFicha();
-    })
-  );
+    const btnDeleteEvent = document.getElementById('btn-delete-event');
+    btnDeleteEvent.addEventListener('click', () => {
+      if (!window.confirm(`Tem certeza que deseja excluir o evento "${ev.title}"? Esta ação não pode ser desfeita.`)) {
+        return;
+      }
+      return withLoading(
+        btnDeleteEvent,
+        async () => {
+          try {
+            await apiFetch(`/events/${ev.id}`, { method: 'DELETE' });
+            eventsCache = eventsCache.filter((item) => item.id !== ev.id);
+            selectedEventId = eventsCache[0]?.id || null;
+            showToast('Evento excluído.');
+            await navigate('pipeline');
+          } catch (err) {
+            showToast(err.message);
+          }
+        },
+        'Excluindo...'
+      );
+    });
 
-  const btnSaveNotes = document.getElementById('btn-save-notes');
-  btnSaveNotes.addEventListener('click', () =>
-    withLoading(btnSaveNotes, async () => {
-      const operationalNotes = document.getElementById('ficha-notes').value;
-      await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ operationalNotes }) });
-      showToast('Observações salvas!');
-    })
-  );
+    const btnSaveNotes = document.getElementById('btn-save-notes');
+    btnSaveNotes.addEventListener('click', () =>
+      withLoading(btnSaveNotes, async () => {
+        try {
+          const operationalNotes = document.getElementById('ficha-notes').value;
+          await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ operationalNotes }) });
+          showToast('Observações salvas!');
+        } catch (err) {
+          showToast(err.message);
+        }
+      })
+    );
+  } catch (err) {
+    renderErrorCard(container, err.message || 'Erro ao carregar a ficha técnica.', loadAndRenderFicha);
+  }
 }
 
 // ==================== ESCALA ====================
 async function loadAndRenderEscala() {
-  if (eventsCache.length === 0) {
-    const res = await apiFetch('/events');
-    eventsCache = res.events;
-  }
-  const staffRes = await apiFetch('/staff');
-  staffPool = staffRes.staff;
-
-  if (!selectedEventId && eventsCache.length > 0) selectedEventId = eventsCache[0].id;
-  populateSelect('escala-event-select');
-
   const container = document.getElementById('escala-content');
-  if (!selectedEventId) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500">Crie um evento primeiro para gerenciar a escala.</div>`;
-    return;
-  }
+  renderSkeletonCards(container, 2);
 
-  const { event: ev, assignments } = await apiFetch(`/events/${selectedEventId}`);
-  const totalSlots = ev.slotsWaiter + ev.slotsKitchen + ev.slotsBar;
-  const confirmed = assignments.filter((a) => a.confirmationStatus === 'CONFIRMADO').length;
+  try {
+    if (eventsCache.length === 0) {
+      const res = await apiFetch('/events');
+      eventsCache = res.events;
+    }
+    const staffRes = await apiFetch('/staff');
+    staffPool = staffRes.staff;
 
-  container.innerHTML = `
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-bold">${ev.title}</h3>
-          <p class="text-xs text-slate-500">📅 ${formatDateBR(ev.eventDate)} • Chegada: ${ev.setupTime || '-'}</p>
+    if (!selectedEventId && eventsCache.length > 0) selectedEventId = eventsCache[0].id;
+    populateSelect('escala-event-select');
+
+    if (!selectedEventId) {
+      container.innerHTML = `
+        <div class="bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center space-y-3">
+          <p class="text-sm font-semibold text-stone-700">Nenhum evento disponível</p>
+          <p class="text-xs text-stone-500">Crie um evento primeiro para gerenciar a escala de equipe.</p>
+          <button type="button" id="escala-empty-cta" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+            + Criar Orçamento
+          </button>
+        </div>`;
+      container.querySelector('#escala-empty-cta')?.addEventListener('click', () => navigate('orcamento'));
+      return;
+    }
+
+    const { event: ev, assignments } = await apiFetch(`/events/${selectedEventId}`);
+    const totalSlots = ev.slotsWaiter + ev.slotsKitchen + ev.slotsBar;
+    const confirmed = assignments.filter((a) => a.confirmationStatus === 'CONFIRMADO').length;
+
+    container.innerHTML = `
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="font-display text-lg font-bold text-stone-900 truncate">${escapeHtml(ev.title)}</h3>
+            <p class="text-xs text-stone-500 mt-0.5">📅 ${formatDateBR(ev.eventDate)} • Chegada: ${escapeHtml(ev.setupTime || '-')}</p>
+          </div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full shrink-0 ${confirmed >= totalSlots && totalSlots > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${confirmed}/${totalSlots} confirmados</span>
         </div>
-        <span class="text-xs font-black px-2.5 py-1 rounded-full ${confirmed >= totalSlots && totalSlots > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${confirmed}/${totalSlots} confirmados</span>
-      </div>
 
-      <div class="grid grid-cols-3 gap-2 text-center">
-        ${[
-          { key: 'slotsWaiter', label: 'Garçom', val: ev.slotsWaiter },
-          { key: 'slotsKitchen', label: 'Cozinha', val: ev.slotsKitchen },
-          { key: 'slotsBar', label: 'Barman', val: ev.slotsBar }
-        ]
-          .map(
-            (s) => `
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-            <p class="text-[11px] font-bold text-slate-700">${s.label}</p>
-            <div class="flex items-center justify-center gap-2 mt-1">
-              <button data-slot-key="${s.key}" data-delta="-1" class="slot-btn w-6 h-6 bg-white border rounded-lg text-xs font-bold">-</button>
-              <span class="text-sm font-black">${s.val}</span>
-              <button data-slot-key="${s.key}" data-delta="1" class="slot-btn w-6 h-6 bg-white border rounded-lg text-xs font-bold">+</button>
-            </div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          ${[
+            { key: 'slotsWaiter', label: 'Garçom', val: ev.slotsWaiter },
+            { key: 'slotsKitchen', label: 'Cozinha', val: ev.slotsKitchen },
+            { key: 'slotsBar', label: 'Barman', val: ev.slotsBar }
+          ]
+            .map(
+              (s) => `
+            <div class="bg-canvas border border-stone-200 rounded-xl p-3">
+              <p class="text-[11px] font-bold text-stone-700">${s.label}</p>
+              <div class="flex items-center justify-center gap-2 mt-2">
+                <button type="button" data-slot-key="${s.key}" data-delta="-1" aria-label="Diminuir vagas de ${s.label}" class="slot-btn w-9 h-9 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg text-sm font-bold transition">-</button>
+                <span class="text-base font-extrabold text-stone-900 min-w-[20px]">${s.val}</span>
+                <button type="button" data-slot-key="${s.key}" data-delta="1" aria-label="Aumentar vagas de ${s.label}" class="slot-btn w-9 h-9 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg text-sm font-bold transition">+</button>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </article>
 
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <h4 class="text-xs font-bold uppercase text-slate-500">Cadastrar Novo Profissional no Pool</h4>
-      <form id="new-staff-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <input id="staff-name" required placeholder="Nome" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-        <select id="staff-role" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
-          <option value="GARCOM">Garçom</option>
-          <option value="COZINHA">Cozinha</option>
-          <option value="BARMAN">Barman</option>
-        </select>
-        <input id="staff-phone" required placeholder="WhatsApp" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-        <button type="submit" class="bg-slate-900 text-white font-bold text-xs py-2 rounded-xl">+ Cadastrar</button>
-      </form>
-    </div>
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Cadastrar Novo Profissional no Pool</h4>
+        <form id="new-staff-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="staff-name" class="sr-only">Nome do profissional</label>
+            <input id="staff-name" required placeholder="Nome" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+          </div>
+          <div>
+            <label for="staff-role" class="sr-only">Função</label>
+            <select id="staff-role" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white text-stone-900 focus:border-amber-600 focus:outline-none">
+              <option value="GARCOM">Garçom</option>
+              <option value="COZINHA">Cozinha</option>
+              <option value="BARMAN">Barman</option>
+            </select>
+          </div>
+          <div>
+            <label for="staff-phone" class="sr-only">WhatsApp</label>
+            <input id="staff-phone" required placeholder="WhatsApp" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+          </div>
+          <button type="submit" class="min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2 rounded-xl transition">+ Cadastrar</button>
+        </form>
+      </article>
 
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <h4 class="text-xs font-bold uppercase text-slate-500">Escalar para este Evento</h4>
-      <div class="flex gap-2">
-        <select id="assign-staff-select" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
-          ${staffPool.map((s) => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('')}
-        </select>
-        <button id="btn-assign-staff" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl">+ Escalar</button>
-      </div>
+      <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Escalar para este Evento</h4>
+        <div class="flex gap-2">
+          <label for="assign-staff-select" class="sr-only">Selecionar profissional</label>
+          <select id="assign-staff-select" class="flex-1 min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white text-stone-900 focus:border-amber-600 focus:outline-none">
+            ${staffPool.length === 0 ? `<option value="">Cadastre um profissional acima primeiro</option>` : staffPool.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('')}
+          </select>
+          <button type="button" id="btn-assign-staff" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shrink-0">+ Escalar</button>
+        </div>
 
-      <div class="divide-y divide-slate-100">
-        ${assignments.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4">Nenhum profissional escalado ainda.</p>` : ''}
-        ${assignments
-          .map(
-            (a) => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-bold">${a.staffName}</p>
-              <p class="text-[11px] text-slate-500">${a.assignedRole} • ${a.staffPhone}</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${a.confirmationStatus === 'CONFIRMADO' ? 'bg-emerald-100 text-emerald-800' : a.confirmationStatus === 'RECUSADO' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${a.confirmationStatus}</span>
-              <button data-copy-invite="${a.inviteToken}" data-staff-name="${a.staffName}" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-semibold">🔗 Link</button>
-              <button data-remove-assign="${a.id}" class="text-xs text-rose-600 px-2 py-1 rounded-lg font-bold">&times;</button>
-            </div>
-          </div>`
-          )
-          .join('')}
-      </div>
-    </div>
-  `;
+        <div class="divide-y divide-stone-100">
+          ${assignments.length === 0 ? `<p class="text-xs text-stone-400 text-center py-6">Nenhum profissional escalado ainda.</p>` : ''}
+          ${assignments
+            .map(
+              (a) => `
+            <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-stone-900">${escapeHtml(a.staffName)}</p>
+                <p class="text-[11px] text-stone-500">${escapeHtml(a.assignedRole)} • ${escapeHtml(a.staffPhone)}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${a.confirmationStatus === 'CONFIRMADO' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : a.confirmationStatus === 'RECUSADO' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${a.confirmationStatus}</span>
+                <button type="button" data-copy-invite="${a.inviteToken}" data-staff-name="${escapeHtml(a.staffName)}" class="min-h-[36px] text-xs bg-stone-100 hover:bg-stone-200 text-stone-800 px-3 py-1 rounded-xl font-semibold transition">🔗 Link</button>
+                <button type="button" data-remove-assign="${a.id}" aria-label="Remover ${escapeHtml(a.staffName)} da escala" class="min-w-[36px] min-h-[36px] text-sm text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-xl font-bold transition">&times;</button>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </article>
+    `;
 
-  container.querySelectorAll('.slot-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const key = btn.dataset.slotKey;
-      const delta = Number(btn.dataset.delta);
-      const nextVal = Math.max(0, ev[key] + delta);
-      await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ [key]: nextVal }) });
-      await loadAndRenderEscala();
+    container.querySelectorAll('.slot-btn').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        withLoading(
+          btn,
+          async () => {
+            const key = btn.dataset.slotKey;
+            const delta = Number(btn.dataset.delta);
+            const nextVal = Math.max(0, ev[key] + delta);
+            await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ [key]: nextVal }) });
+            await loadAndRenderEscala();
+          },
+          '...'
+        )
+      );
     });
-  });
 
-  const newStaffForm = document.getElementById('new-staff-form');
-  newStaffForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = newStaffForm.querySelector('button[type="submit"]');
-    await withLoading(btn, async () => {
-      try {
-        await apiFetch('/staff', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: document.getElementById('staff-name').value,
-            role: document.getElementById('staff-role').value,
-            phone: document.getElementById('staff-phone').value
-          })
-        });
-        showToast('Profissional cadastrado!');
-        await loadAndRenderEscala();
-      } catch (err) {
-        showToast(err.message);
-      }
+    const newStaffForm = document.getElementById('new-staff-form');
+    newStaffForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = newStaffForm.querySelector('button[type="submit"]');
+      await withLoading(btn, async () => {
+        try {
+          await apiFetch('/staff', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('staff-name').value,
+              role: document.getElementById('staff-role').value,
+              phone: document.getElementById('staff-phone').value
+            })
+          });
+          showToast('Profissional cadastrado!');
+          await loadAndRenderEscala();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
-  });
 
-  const btnAssignStaff = document.getElementById('btn-assign-staff');
-  btnAssignStaff.addEventListener('click', () =>
-    withLoading(btnAssignStaff, async () => {
-      const staffMemberId = document.getElementById('assign-staff-select').value;
-      if (!staffMemberId) return showToast('Cadastre um profissional primeiro.');
-      try {
-        await apiFetch(`/events/${ev.id}/assignments`, {
-          method: 'POST',
-          body: JSON.stringify({ staffMemberId })
-        });
-        showToast('Profissional escalado!');
-        await loadAndRenderEscala();
-      } catch (err) {
-        showToast(err.message);
-      }
-    })
-  );
+    const btnAssignStaff = document.getElementById('btn-assign-staff');
+    btnAssignStaff.addEventListener('click', () =>
+      withLoading(btnAssignStaff, async () => {
+        const staffMemberId = document.getElementById('assign-staff-select').value;
+        if (!staffMemberId) return showToast('Cadastre um profissional primeiro.');
+        try {
+          await apiFetch(`/events/${ev.id}/assignments`, {
+            method: 'POST',
+            body: JSON.stringify({ staffMemberId })
+          });
+          showToast('Profissional escalado!');
+          await loadAndRenderEscala();
+        } catch (err) {
+          showToast(err.message);
+        }
+      })
+    );
 
-  container.querySelectorAll('[data-copy-invite]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const link = `${window.location.origin}${window.location.pathname.replace('app.html', 'confirmar.html')}?token=${btn.dataset.copyInvite}`;
-      const msg = `Oi ${btn.dataset.staffName}! Você foi escalado para o evento *${ev.title}* em ${formatDateBR(ev.eventDate)} (${ev.location}). Confirme sua presença aqui: ${link}`;
-      copyText(msg, `Link de ${btn.dataset.staffName} copiado!`);
+    container.querySelectorAll('[data-copy-invite]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const link = `${window.location.origin}${window.location.pathname.replace('app.html', 'confirmar.html')}?token=${btn.dataset.copyInvite}`;
+        const msg = `Oi ${btn.dataset.staffName}! Você foi escalado para o evento *${ev.title}* em ${formatDateBR(ev.eventDate)} (${ev.location}). Confirme sua presença aqui: ${link}`;
+        copyText(msg, `Link de ${btn.dataset.staffName} copiado!`);
+      });
     });
-  });
 
-  container.querySelectorAll('[data-remove-assign]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await apiFetch(`/events/${ev.id}/assignments/${btn.dataset.removeAssign}`, { method: 'DELETE' });
-      showToast('Removido da escala.');
-      await loadAndRenderEscala();
+    container.querySelectorAll('[data-remove-assign]').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        withLoading(
+          btn,
+          async () => {
+            try {
+              await apiFetch(`/events/${ev.id}/assignments/${btn.dataset.removeAssign}`, { method: 'DELETE' });
+              showToast('Removido da escala.');
+              await loadAndRenderEscala();
+            } catch (err) {
+              showToast(err.message);
+            }
+          },
+          '...'
+        )
+      );
     });
-  });
+  } catch (err) {
+    renderErrorCard(container, err.message || 'Erro ao carregar a escala.', loadAndRenderEscala);
+  }
 }
 
 // ==================== INIT & LISTENERS ====================
@@ -607,13 +782,22 @@ document.querySelectorAll('.calc-extra').forEach((el) => {
   el.addEventListener('change', updateCalculatorUI);
 });
 
+const packagesModal = document.getElementById('packages-modal');
+function closePackagesModal() {
+  packagesModal.classList.add('hidden');
+}
+
 document.getElementById('btn-manage-packages').addEventListener('click', () => {
   renderPackagesModal();
-  document.getElementById('packages-modal').classList.remove('hidden');
+  packagesModal.classList.remove('hidden');
 });
 
-document.getElementById('btn-close-packages').addEventListener('click', () => {
-  document.getElementById('packages-modal').classList.add('hidden');
+document.getElementById('btn-close-packages').addEventListener('click', closePackagesModal);
+packagesModal.addEventListener('click', (e) => {
+  if (e.target === packagesModal) closePackagesModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !packagesModal.classList.contains('hidden')) closePackagesModal();
 });
 
 const newPkgForm = document.getElementById('new-package-form');
@@ -651,6 +835,9 @@ btnSaveQuote.addEventListener('click', () => {
   const d = getCalcData();
   if (!d.clientName || !d.eventDate || !d.location) {
     return showToast('Preencha Cliente, Data e Local.');
+  }
+  if (packagesCache.length === 0 && d.totalValue <= 0) {
+    return showToast('Cadastre ao menos um pacote antes de salvar.');
   }
   return withLoading(btnSaveQuote, async () => {
     try {

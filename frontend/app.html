@@ -2,93 +2,97 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuffetMax — Painel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/css/styles.css" />
-  <style>
-    body { -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @media print { .no-print { display: none !important; } }
-  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-24 md:pb-10">
+<body class="bg-canvas text-ink min-h-screen pb-24 md:pb-12">
 
-  <!-- Header -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-sm no-print">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">BM</div>
-        <div>
-          <h1 class="text-base font-bold leading-tight">BuffetMax</h1>
-          <p id="header-buffet-name" class="text-[11px] text-slate-400 leading-none mt-0.5">Carregando...</p>
+  <!-- Top Header (Claro & Sofisticado) -->
+  <header class="bg-white/95 backdrop-blur border-b border-stone-200 sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-stone-900 text-amber-400 font-display font-bold flex items-center justify-center text-sm shrink-0">
+          BM
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display text-lg font-bold leading-tight text-stone-900">BuffetMax</h1>
+          <p id="header-buffet-name" class="text-[11px] font-medium text-stone-500 leading-none mt-0.5 truncate">Carregando...</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <nav class="hidden md:flex items-center gap-1 bg-slate-800 p-1 rounded-lg text-xs font-medium">
-          <button data-nav="pipeline" class="nav-btn px-3 py-1.5 rounded-md transition">Pipeline</button>
-          <button data-nav="orcamento" class="nav-btn px-3 py-1.5 rounded-md transition">Orçamento</button>
-          <button data-nav="ficha" class="nav-btn px-3 py-1.5 rounded-md transition">Ficha Técnica</button>
-          <button data-nav="escala" class="nav-btn px-3 py-1.5 rounded-md transition">Escala</button>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <nav class="hidden md:flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200/70 text-xs font-semibold" aria-label="Navegação principal">
+          <button type="button" data-nav="pipeline" class="nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition">Pipeline</button>
+          <button type="button" data-nav="orcamento" class="nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition">Orçamento</button>
+          <button type="button" data-nav="ficha" class="nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition">Ficha Técnica</button>
+          <button type="button" data-nav="escala" class="nav-btn min-h-[36px] px-3.5 py-1.5 rounded-lg transition">Escala</button>
         </nav>
-        <button id="btn-logout" class="text-xs font-semibold text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg border border-slate-700">Sair</button>
+        <button id="btn-logout" type="button" class="min-h-[40px] text-xs font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 px-3 py-1.5 rounded-xl border border-stone-200 transition">
+          Sair
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-4">
+  <main class="max-w-5xl mx-auto px-4 pt-5 sm:pt-6">
 
     <!-- TELA 1: PIPELINE -->
-    <section id="screen-pipeline" class="screen space-y-4">
-      <div class="flex items-center justify-between gap-2">
+    <section id="screen-pipeline" class="screen space-y-5" aria-labelledby="title-pipeline">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Pipeline de Eventos</h2>
-          <p class="text-xs text-slate-500">Controle de propostas, sinais e operação</p>
+          <h2 id="title-pipeline" class="font-display text-2xl font-bold text-stone-900">Pipeline de Eventos</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Controle de propostas, sinais e operação</p>
         </div>
-        <button id="btn-new-quote" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm transition">
+        <button id="btn-new-quote" type="button" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition">
           + Novo Orçamento
         </button>
       </div>
 
-      <div id="pipeline-kpis" class="grid grid-cols-3 gap-2"></div>
+      <div id="pipeline-kpis" class="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Indicadores do pipeline"></div>
 
-      <div class="space-y-2.5">
-        <input id="pipeline-search" type="text" placeholder="Buscar cliente, evento ou local..." class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        <div id="pipeline-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      <div class="space-y-3">
+        <div>
+          <label for="pipeline-search" class="sr-only">Buscar cliente, evento ou local</label>
+          <input id="pipeline-search" type="search" placeholder="Buscar cliente, evento ou local..." class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none transition" />
+        </div>
+        <div id="pipeline-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Filtrar por status"></div>
       </div>
 
       <div id="pipeline-list" class="space-y-3"></div>
     </section>
 
     <!-- TELA 2: CALCULADORA DE ORÇAMENTO -->
-    <section id="screen-orcamento" class="screen hidden space-y-4">
+    <section id="screen-orcamento" class="screen hidden space-y-5" aria-labelledby="title-orcamento">
       <div>
-        <h2 class="text-lg font-bold text-slate-900">Calculadora Rápida de Orçamento</h2>
-        <p class="text-xs text-slate-500">Gere proposta formal e salve no pipeline</p>
+        <h2 id="title-orcamento" class="font-display text-2xl font-bold text-stone-900">Calculadora Rápida de Orçamento</h2>
+        <p class="text-xs text-stone-500 mt-0.5">Gere proposta formal e salve no pipeline</p>
       </div>
 
-      <div class="grid md:grid-cols-5 gap-4">
-        <div class="md:col-span-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5 shadow-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid md:grid-cols-5 gap-5 items-start">
+        <div class="md:col-span-3 bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
-              <input id="calc-client" type="text" placeholder="Ex: Mariana & Lucas" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <label for="calc-client" class="block text-xs font-semibold text-stone-800 mb-1.5">Nome do Cliente *</label>
+              <input id="calc-client" type="text" placeholder="Ex: Mariana &amp; Lucas" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do Cliente</label>
-              <input id="calc-phone" type="tel" placeholder="(11) 98765-4321" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <label for="calc-phone" class="block text-xs font-semibold text-stone-800 mb-1.5">WhatsApp do Cliente</label>
+              <input id="calc-phone" type="tel" placeholder="(11) 98765-4321" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none" />
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Data do Evento *</label>
-              <input id="calc-date" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <label for="calc-date" class="block text-xs font-semibold text-stone-800 mb-1.5">Data do Evento *</label>
+              <input id="calc-date" type="date" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 focus:border-amber-600 focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Evento</label>
-              <select id="calc-type" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+              <label for="calc-type" class="block text-xs font-semibold text-stone-800 mb-1.5">Tipo de Evento</label>
+              <select id="calc-type" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 focus:border-amber-600 focus:outline-none">
                 <option value="Casamento">Casamento</option>
                 <option value="Aniversário">Aniversário</option>
                 <option value="Corporativo">Corporativo</option>
@@ -97,101 +101,115 @@
             </div>
           </div>
 
-          <div id="calc-date-warning" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs p-2.5 rounded-xl"></div>
+          <div id="calc-date-warning" role="alert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3 rounded-xl"></div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Local / Endereço *</label>
-            <input id="calc-location" type="text" placeholder="Ex: Espaço Jardim Europa" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <label for="calc-location" class="block text-xs font-semibold text-stone-800 mb-1.5">Local / Endereço *</label>
+            <input id="calc-location" type="text" placeholder="Ex: Espaço Jardim Europa" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none" />
           </div>
 
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-semibold text-slate-700">Nº de Convidados</label>
-              <span id="calc-guests-label" class="text-sm font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">100 pessoas</span>
+          <div class="bg-canvas border border-stone-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="calc-guests" class="text-xs font-semibold text-stone-800">Nº de Convidados</label>
+              <span id="calc-guests-label" class="text-xs font-extrabold text-stone-900 bg-white px-3 py-1 rounded-lg border border-stone-200 shadow-sm">100 pessoas</span>
             </div>
-            <input id="calc-guests" type="range" min="20" max="400" step="10" value="100" class="w-full accent-amber-500" />
+            <input id="calc-guests" type="range" min="20" max="400" step="10" value="100" class="w-full bm-range" />
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-semibold text-slate-700">Pacote de Cardápio</label>
-              <button id="btn-manage-packages" type="button" class="text-[11px] font-bold text-amber-700 hover:underline">⚙️ Gerenciar Pacotes</button>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-stone-800">Pacote de Cardápio</span>
+              <button id="btn-manage-packages" type="button" class="min-h-[36px] text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline px-1">
+                ⚙️ Gerenciar Pacotes
+              </button>
             </div>
             <div id="calc-packages-list" class="space-y-2">
-              <p class="text-xs text-slate-400">Carregando pacotes...</p>
+              <div class="h-12 bg-stone-100 rounded-xl animate-pulse"></div>
+              <div class="h-12 bg-stone-100 rounded-xl animate-pulse"></div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-xl cursor-pointer">
-              <input type="checkbox" class="calc-extra accent-amber-500" value="25" data-mode="per_guest" data-label="Open Bar (+R$ 25/p)" />
-              <span>Open Bar (+R$ 25/p)</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 bg-white border border-stone-200 hover:border-stone-300 rounded-xl cursor-pointer transition">
+              <input type="checkbox" class="calc-extra w-4 h-4 accent-amber-600" value="25" data-mode="per_guest" data-label="Open Bar (+R$ 25/p)" />
+              <span class="font-medium text-stone-800">Open Bar (+R$ 25/p)</span>
             </label>
-            <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-xl cursor-pointer">
-              <input type="checkbox" class="calc-extra accent-amber-500" value="1200" data-mode="fixed" data-label="Louça/Toalhas (+R$ 1.200)" />
-              <span>Louça/Toalhas (+R$ 1.200)</span>
+            <label class="min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 bg-white border border-stone-200 hover:border-stone-300 rounded-xl cursor-pointer transition">
+              <input type="checkbox" class="calc-extra w-4 h-4 accent-amber-600" value="1200" data-mode="fixed" data-label="Louça/Toalhas (+R$ 1.200)" />
+              <span class="font-medium text-stone-800">Louça/Toalhas (+R$ 1.200)</span>
             </label>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Regra do Sinal</label>
-            <select id="calc-signal-pct" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <label for="calc-signal-pct" class="block text-xs font-semibold text-stone-800 mb-1.5">Regra do Sinal</label>
+            <select id="calc-signal-pct" class="w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-base sm:text-sm text-stone-900 focus:border-amber-600 focus:outline-none">
               <option value="0.30">30% de sinal na assinatura</option>
               <option value="0.50" selected>50% de sinal na assinatura</option>
             </select>
           </div>
         </div>
 
-        <div class="md:col-span-2 space-y-3">
-          <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
+        <!-- Summary Ledger Card -->
+        <aside class="md:col-span-2 md:sticky md:top-20 space-y-3">
+          <div class="bg-stone-900 text-white rounded-2xl p-5 shadow-lg space-y-4 border border-stone-800">
             <div class="flex items-center justify-between">
-              <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Resumo</span>
-              <span id="calc-summary-guests" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-amber-300 font-semibold">100 conv.</span>
+              <span class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Resumo da Proposta</span>
+              <span id="calc-summary-guests" class="text-xs bg-stone-800 px-2.5 py-1 rounded-full text-amber-300 font-semibold">100 conv.</span>
             </div>
             <div>
-              <p class="text-xs text-slate-400">Valor Total</p>
-              <p id="calc-total" class="text-2xl font-black">R$ 13.500,00</p>
-              <p id="calc-per-guest" class="text-[11px] text-slate-400">R$ 135,00 por convidado</p>
+              <p class="text-xs text-stone-400">Valor Total Estimado</p>
+              <p id="calc-total" class="font-display text-3xl font-bold tracking-tight text-white mt-0.5">R$ 0,00</p>
+              <p id="calc-per-guest" class="text-xs text-stone-400 mt-1">R$ 0,00 por convidado</p>
             </div>
-            <div class="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2 text-xs">
-              <div class="bg-slate-800/80 p-2.5 rounded-xl">
-                <p class="text-slate-400 text-[11px]">Sinal</p>
-                <p id="calc-signal-val" class="font-bold text-emerald-400 text-sm mt-0.5">R$ 6.750,00</p>
+            <div class="border-t border-stone-800 pt-3.5 grid grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-stone-800/80 p-3 rounded-xl">
+                <p class="text-stone-400 text-[11px]">Sinal</p>
+                <p id="calc-signal-val" class="font-bold text-emerald-400 text-sm mt-0.5">R$ 0,00</p>
               </div>
-              <div class="bg-slate-800/80 p-2.5 rounded-xl">
-                <p class="text-slate-400 text-[11px]">Saldo</p>
-                <p id="calc-balance-val" class="font-bold text-amber-300 text-sm mt-0.5">R$ 6.750,00</p>
+              <div class="bg-stone-800/80 p-3 rounded-xl">
+                <p class="text-stone-400 text-[11px]">Saldo</p>
+                <p id="calc-balance-val" class="font-bold text-amber-300 text-sm mt-0.5">R$ 0,00</p>
               </div>
             </div>
-            <div class="space-y-2 pt-1">
-              <button id="btn-copy-wa" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition">📋 Copiar Proposta p/ WhatsApp</button>
-              <button id="btn-save-quote" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition">✅ Salvar no Pipeline (Orçado)</button>
+            <div class="space-y-2.5 pt-1">
+              <button id="btn-copy-wa" type="button" class="w-full min-h-[44px] bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
+                📋 Copiar Proposta p/ WhatsApp
+              </button>
+              <button id="btn-save-quote" type="button" class="w-full min-h-[44px] bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
+                ✅ Salvar no Pipeline (Orçado)
+              </button>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
     </section>
 
     <!-- TELA 3: FICHA TÉCNICA -->
-    <section id="screen-ficha" class="screen hidden space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <section id="screen-ficha" class="screen hidden space-y-5" aria-labelledby="title-ficha">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Ficha Técnica &amp; Financeiro</h2>
-          <p class="text-xs text-slate-500">Fonte única da verdade do evento</p>
+          <h2 id="title-ficha" class="font-display text-2xl font-bold text-stone-900">Ficha Técnica &amp; Financeiro</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Fonte única da verdade do evento</p>
         </div>
-        <select id="ficha-event-select" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"></select>
+        <div class="flex items-center gap-2 no-print">
+          <label for="ficha-event-select" class="sr-only">Selecionar evento</label>
+          <select id="ficha-event-select" class="min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
+        </div>
       </div>
       <div id="ficha-content" class="space-y-4"></div>
     </section>
 
     <!-- TELA 4: ESCALA DE EQUIPE -->
-    <section id="screen-escala" class="screen hidden space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <section id="screen-escala" class="screen hidden space-y-5" aria-labelledby="title-escala">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Escala de Equipe do Evento</h2>
-          <p class="text-xs text-slate-500">Vagas, escalação e link individual de confirmação</p>
+          <h2 id="title-escala" class="font-display text-2xl font-bold text-stone-900">Escala de Equipe do Evento</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Vagas, escalação e link individual de confirmação</p>
         </div>
-        <select id="escala-event-select" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"></select>
+        <div>
+          <label for="escala-event-select" class="sr-only">Selecionar evento</label>
+          <select id="escala-event-select" class="min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
+        </div>
       </div>
       <div id="escala-content" class="space-y-4"></div>
     </section>
@@ -199,33 +217,55 @@
   </main>
 
   <!-- Mobile Bottom Nav -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg no-print">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-stone-200 z-30 shadow-[0_-4px_20px_rgba(28,25,23,0.06)] no-print" aria-label="Navegação mobile">
     <div class="grid grid-cols-4 h-16">
-      <button data-nav="pipeline" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"><span class="text-lg leading-none">📊</span><span>Pipeline</span></button>
-      <button data-nav="orcamento" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"><span class="text-lg leading-none">🧮</span><span>Orçar</span></button>
-      <button data-nav="ficha" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"><span class="text-lg leading-none">📋</span><span>Ficha</span></button>
-      <button data-nav="escala" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"><span class="text-lg leading-none">👥</span><span>Escala</span></button>
+      <button type="button" data-nav="pipeline" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base leading-none" aria-hidden="true">📊</span>
+        <span>Pipeline</span>
+      </button>
+      <button type="button" data-nav="orcamento" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base leading-none" aria-hidden="true">🧮</span>
+        <span>Orçar</span>
+      </button>
+      <button type="button" data-nav="ficha" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base leading-none" aria-hidden="true">📋</span>
+        <span>Ficha</span>
+      </button>
+      <button type="button" data-nav="escala" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base leading-none" aria-hidden="true">👥</span>
+        <span>Escala</span>
+      </button>
     </div>
   </nav>
 
-  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap"></div>
+  <!-- Toast Feedback -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap"></div>
 
   <!-- Modal: Gerenciar Pacotes -->
-  <div id="packages-modal" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 class="text-sm font-bold text-slate-900">Meus Pacotes de Cardápio</h3>
-        <button id="btn-close-packages" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+  <div id="packages-modal" role="dialog" aria-modal="true" aria-labelledby="packages-modal-title" class="hidden fixed inset-0 bg-stone-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <h3 id="packages-modal-title" class="font-display text-lg font-bold text-stone-900">Meus Pacotes de Cardápio</h3>
+        <button id="btn-close-packages" type="button" aria-label="Fechar modal" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-100 rounded-xl text-xl font-bold transition">&times;</button>
       </div>
-      <form id="new-package-form" class="space-y-2.5">
-        <div class="grid grid-cols-3 gap-2">
-          <input id="pkg-name" required placeholder="Nome (ex: Brunch)" class="col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-          <input id="pkg-price" type="number" min="0" step="0.01" required placeholder="R$/pessoa" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      <form id="new-package-form" class="space-y-3">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label for="pkg-name" class="block text-[11px] font-semibold text-stone-700 mb-1">Nome do pacote *</label>
+            <input id="pkg-name" required placeholder="Ex: Brunch" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+          </div>
+          <div>
+            <label for="pkg-price" class="block text-[11px] font-semibold text-stone-700 mb-1">R$/pessoa *</label>
+            <input id="pkg-price" type="number" min="0" step="0.01" required placeholder="120" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+          </div>
         </div>
-        <input id="pkg-desc" placeholder="Descrição curta dos itens (opcional)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2.5 rounded-xl">+ Adicionar Pacote</button>
+        <div>
+          <label for="pkg-desc" class="block text-[11px] font-semibold text-stone-700 mb-1">Descrição (opcional)</label>
+          <input id="pkg-desc" placeholder="Itens inclusos no cardápio" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2.5 rounded-xl transition">+ Adicionar Pacote</button>
       </form>
-      <div id="packages-modal-list" class="divide-y divide-slate-100 text-xs"></div>
+      <div id="packages-modal-list" class="divide-y divide-stone-100 text-xs"></div>
     </div>
   </div>
 
