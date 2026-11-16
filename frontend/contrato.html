@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuffetMax — Proposta &amp; Contrato</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/css/styles.css" />
+</head>
+<body class="bg-canvas text-ink min-h-screen py-6 px-4 sm:px-6">
+
+  <!-- Action Bar (hidden on print/PDF) -->
+  <div class="max-w-3xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 no-print">
+    <span class="text-xs font-semibold text-stone-500">Documento pronto para salvar em PDF ou compartilhar</span>
+    <div class="flex gap-2">
+      <button id="btn-print-pdf" type="button" class="min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition">
+        📄 Baixar PDF / Imprimir
+      </button>
+    </div>
+  </div>
+
+  <main class="max-w-3xl mx-auto">
+    <!-- Loading -->
+    <div id="contract-loading" class="bg-white border border-stone-200 rounded-3xl p-8 space-y-4 animate-pulse">
+      <div class="h-7 bg-stone-200 rounded w-1/2"></div>
+      <div class="h-4 bg-stone-100 rounded w-1/3"></div>
+      <div class="h-32 bg-stone-100 rounded-2xl"></div>
+    </div>
+
+    <!-- Error -->
+    <div id="contract-error" role="alert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-6 text-center text-sm font-semibold"></div>
+
+    <!-- Contract Document -->
+    <article id="contract-doc" class="hidden bg-white border border-stone-200 rounded-3xl shadow-[0_8px_30px_rgb(28,25,23,0.05)] p-6 sm:p-10 space-y-7">
+
+      <!-- Document Header -->
+      <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-stone-200 pb-6">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-stone-900 text-amber-400 font-display font-bold flex items-center justify-center text-lg shrink-0">
+            BM
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-amber-700">Proposta Comercial &amp; Contrato</p>
+            <h1 id="c-buffet-name" class="font-display text-2xl font-bold text-stone-900"></h1>
+            <p id="c-buffet-contact" class="text-xs text-stone-500 mt-0.5"></p>
+          </div>
+        </div>
+        <div class="sm:text-right text-xs text-stone-500 space-y-1">
+          <p>Emitido em: <strong id="c-created-at" class="text-stone-800"></strong></p>
+          <p><span id="c-status-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border"></span></p>
+        </div>
+      </header>
+
+      <!-- Parties & Event Details -->
+      <section class="grid sm:grid-cols-2 gap-4 text-xs">
+        <div class="bg-canvas border border-stone-200/80 rounded-2xl p-4 space-y-1.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Contratante</p>
+          <p id="c-client-name" class="text-sm font-bold text-stone-900"></p>
+          <p id="c-client-phone" class="text-stone-600"></p>
+        </div>
+        <div class="bg-canvas border border-stone-200/80 rounded-2xl p-4 space-y-1.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Dados do Evento</p>
+          <p id="c-event-title" class="text-sm font-bold text-stone-900"></p>
+          <p class="text-stone-600">📅 <span id="c-event-date"></span> • ⏰ Início: <span id="c-start-time"></span></p>
+          <p class="text-stone-600">📍 <span id="c-location"></span></p>
+          <p class="text-stone-600">👥 <strong id="c-guests"></strong> convidados</p>
+        </div>
+      </section>
+
+      <!-- Scope & Menu -->
+      <section class="space-y-2.5">
+        <h2 class="font-display text-lg font-bold text-stone-900">1. Objeto &amp; Cardápio Contratado</h2>
+        <div class="bg-canvas border border-stone-200/80 rounded-2xl p-4 text-xs text-stone-700 space-y-2 leading-relaxed">
+          <p id="c-package-line" class="font-bold text-stone-900"></p>
+          <p id="c-menu-summary"></p>
+        </div>
+      </section>
+
+      <!-- Financial Summary -->
+      <section class="space-y-3">
+        <h2 class="font-display text-lg font-bold text-stone-900">2. Investimento &amp; Pagamentos</h2>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-canvas border border-stone-200 rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase text-stone-500">Valor Total</p>
+            <p id="c-total" class="text-base sm:text-lg font-extrabold text-stone-900 mt-0.5"></p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase text-emerald-700">Valor Pago</p>
+            <p id="c-paid" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-0.5"></p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase text-amber-800">Saldo Restante</p>
+            <p id="c-balance" class="text-base sm:text-lg font-extrabold text-amber-800 mt-0.5"></p>
+          </div>
+        </div>
+        <div id="c-payments-wrap" class="hidden border border-stone-200 rounded-2xl p-4 space-y-2 text-xs">
+          <p class="font-bold text-stone-800">Histórico de Pagamentos Recebidos</p>
+          <div id="c-payments-list" class="divide-y divide-stone-100"></div>
+        </div>
+      </section>
+
+      <!-- Clauses -->
+      <section class="space-y-2 text-xs text-stone-600 leading-relaxed border-t border-stone-200 pt-5">
+        <h2 class="font-display text-base font-bold text-stone-900">3. Condições Gerais</h2>
+        <p>• <strong>Reserva de Data:</strong> A data do evento somente será bloqueada na agenda após a confirmação do pagamento do sinal acordado.</p>
+        <p>• <strong>Ajuste de Convidados:</strong> Alterações na quantidade de convidados devem ser comunicadas com no mínimo 7 (sete) dias de antecedência.</p>
+        <p>• <strong>Quitação do Saldo:</strong> O saldo remanescente deverá ser quitado até a semana do evento, conforme combinado entre as partes.</p>
+      </section>
+
+      <!-- Signatures -->
+      <section class="grid grid-cols-2 gap-6 pt-8 text-center text-xs text-stone-600">
+        <div class="border-t border-stone-400 pt-2">
+          <p id="c-sig-buffet" class="font-bold text-stone-900"></p>
+          <p>Contratado (Buffet)</p>
+        </div>
+        <div class="border-t border-stone-400 pt-2">
+          <p id="c-sig-client" class="font-bold text-stone-900"></p>
+          <p>Contratante (Cliente)</p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <script type="module">
+    import { apiFetch, escapeHtml, formatBRL, formatDateBR } from './src/js/api.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const loadingEl = document.getElementById('contract-loading');
+    const errorEl = document.getElementById('contract-error');
+    const docEl = document.getElementById('contract-doc');
+
+    document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+
+    async function loadContract() {
+      if (!token) {
+        loadingEl.classList.add('hidden');
+        errorEl.textContent = 'Link de contrato inválido (token ausente).';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const { contract: c } = await apiFetch(`/public/contracts/${encodeURIComponent(token)}`, {}, { auth: false });
+        loadingEl.classList.add('hidden');
+        docEl.classList.remove('hidden');
+
+        document.getElementById('c-buffet-name').textContent = c.buffetName;
+        document.getElementById('c-buffet-contact').textContent = [c.buffetPhone, c.buffetEmail].filter(Boolean).join(' • ');
+        document.getElementById('c-created-at').textContent = formatDateBR(c.createdAt);
+
+        const badge = document.getElementById('c-status-badge');
+        if (c.status === 'ORÇADO') {
+          badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-stone-100 text-stone-700 border-stone-300';
+          badge.textContent = 'PROPOSTA / ORÇAMENTO';
+        } else {
+          badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200';
+          badge.textContent = 'DATA RESERVADA';
+        }
+
+        document.getElementById('c-client-name').textContent = c.clientName;
+        document.getElementById('c-client-phone').textContent = c.clientPhone || 'Telefone não informado';
+        document.getElementById('c-event-title').textContent = c.title;
+        document.getElementById('c-event-date').textContent = formatDateBR(c.eventDate);
+        document.getElementById('c-start-time').textContent = c.startTime || '-';
+        document.getElementById('c-location').textContent = c.location;
+        document.getElementById('c-guests').textContent = c.guestsCount;
+
+        document.getElementById('c-package-line').textContent = c.quote
+          ? `Pacote selecionado: ${c.quote.packageName} (${formatBRL(c.quote.pricePerGuest)}/convidado)`
+          : 'Escopo personalizado de serviços';
+        document.getElementById('c-menu-summary').textContent = c.menuSummary || 'Conforme alinhamento comercial.';
+
+        const balance = Math.max(0, c.totalValue - c.depositPaid);
+        document.getElementById('c-total').textContent = formatBRL(c.totalValue);
+        document.getElementById('c-paid').textContent = formatBRL(c.depositPaid);
+        document.getElementById('c-balance').textContent = formatBRL(balance);
+
+        if (c.payments && c.payments.length > 0) {
+          document.getElementById('c-payments-wrap').classList.remove('hidden');
+          document.getElementById('c-payments-list').innerHTML = c.payments
+            .map(
+              (p) => `
+              <div class="py-2 flex items-center justify-between gap-2">
+                <span>${formatDateBR(p.paidAt)} • <strong>${escapeHtml(p.method)}</strong>${p.note ? ` — ${escapeHtml(p.note)}` : ''}</span>
+                <strong class="text-emerald-700">${formatBRL(p.amount)}</strong>
+              </div>`
+            )
+            .join('');
+        }
+
+        document.getElementById('c-sig-buffet').textContent = c.buffetName;
+        document.getElementById('c-sig-client').textContent = c.clientName;
+      } catch (err) {
+        loadingEl.classList.add('hidden');
+        errorEl.textContent = err.message || 'Não foi possível carregar o contrato.';
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    loadContract();
+  </script>
+</body>
+</html>

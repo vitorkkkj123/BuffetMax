@@ -411,9 +411,12 @@ async function loadAndRenderFicha() {
       return;
     }
 
-    const { event: ev, quotes } = await apiFetch(`/events/${selectedEventId}`);
+    const { event: ev, quotes, payments = [] } = await apiFetch(`/events/${selectedEventId}`);
     const balance = Math.max(0, ev.totalValue - ev.depositPaid);
     const pct = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+    const contractUrl = ev.publicToken
+      ? `${window.location.origin}${window.location.pathname.replace('app.html', 'contrato.html')}?token=${ev.publicToken}`
+      : '';
 
     container.innerHTML = `
       <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
@@ -435,11 +438,17 @@ async function loadAndRenderFicha() {
           <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Convidados</p><p class="font-bold text-stone-900 mt-0.5">${ev.guestsCount} pessoas</p></div>
           <div class="bg-canvas border border-stone-200/70 p-3 rounded-xl"><p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Local</p><p class="font-bold text-stone-900 mt-0.5 truncate">${escapeHtml(ev.location)}</p></div>
         </div>
+        ${contractUrl ? `
+          <div class="flex flex-wrap gap-2 pt-1 no-print">
+            <a href="${contractUrl}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">📄 Abrir Contrato / PDF</a>
+            <button type="button" id="btn-copy-contract" class="min-h-[40px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs px-4 py-2 rounded-xl transition">🔗 Copiar Link do Contrato</button>
+          </div>
+        ` : ''}
       </article>
 
       <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
         <div class="flex items-center justify-between">
-          <h4 class="font-display text-base font-bold text-stone-900">💰 Financeiro</h4>
+          <h4 class="font-display text-base font-bold text-stone-900">💰 Financeiro &amp; Extrato</h4>
           <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">${pct}% quitado</span>
         </div>
         <div class="grid grid-cols-3 gap-2.5 text-center">
@@ -450,7 +459,34 @@ async function loadAndRenderFicha() {
         ${balance > 0 ? `
           <div class="flex flex-wrap gap-2.5 no-print">
             ${ev.depositPaid === 0 ? `<button type="button" id="btn-pay-signal" class="flex-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">✅ Registrar Sinal (50%)</button>` : ''}
-            <button type="button" id="btn-pay-full" class="flex-1 min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">💳 Quitar Saldo Total</button>
+            <button type="button" id="btn-pay-full" class="flex-1 min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">💳 Quitar Saldo Restante</button>
+          </div>
+          <form id="new-payment-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-stone-100 no-print">
+            <input id="pay-amount" type="number" min="0.01" step="0.01" max="${balance}" required placeholder="Valor (R$)" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs" />
+            <select id="pay-method" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs bg-white">
+              <option value="PIX">PIX</option>
+              <option value="CARTAO">Cartão</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="TRANSFERENCIA">Transferência</option>
+            </select>
+            <input id="pay-note" placeholder="Obs. (ex: 1ª parcela)" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs" />
+            <button type="submit" class="min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition">+ Lançar Pagamento</button>
+          </form>
+        ` : ''}
+        ${payments.length > 0 ? `
+          <div class="border-t border-stone-100 pt-3 space-y-1.5 text-xs">
+            <p class="font-bold text-stone-700">Lançamentos registrados</p>
+            <div class="divide-y divide-stone-100">
+              ${payments.map((p) => `
+                <div class="py-2 flex items-center justify-between gap-2">
+                  <span>${formatDateBR(p.paidAt)} • <strong>${escapeHtml(p.method)}</strong>${p.note ? ` — ${escapeHtml(p.note)}` : ''}</span>
+                  <div class="flex items-center gap-2">
+                    <strong class="text-emerald-700">${formatBRL(p.amount)}</strong>
+                    <button type="button" data-del-payment="${p.id}" class="text-rose-600 font-bold px-1.5 py-0.5 rounded hover:bg-rose-50 no-print" aria-label="Remover pagamento">&times;</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         ` : ''}
       </article>
@@ -480,17 +516,22 @@ async function loadAndRenderFicha() {
       }
     });
 
+    document.getElementById('btn-copy-contract')?.addEventListener('click', () => {
+      const msg = `Olá *${ev.clientName}*! Segue o link da sua Proposta / Contrato em PDF do evento *${ev.title}* (${formatDateBR(ev.eventDate)}):\n${contractUrl}`;
+      copyText(msg, 'Link do contrato copiado para o WhatsApp!');
+    });
+
     const btnPaySignal = document.getElementById('btn-pay-signal');
     btnPaySignal?.addEventListener('click', () =>
       withLoading(btnPaySignal, async () => {
         try {
-          await apiFetch(`/events/${ev.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ depositPaid: Math.round(ev.totalValue * 0.5), status: 'SINAL_PAGO' })
+          await apiFetch(`/events/${ev.id}/payments`, {
+            method: 'POST',
+            body: JSON.stringify({ amount: Math.round(ev.totalValue * 0.5), method: 'PIX', note: 'Sinal de reserva (50%)' })
           });
           const res = await apiFetch('/events');
           eventsCache = res.events;
-          showToast('Sinal registrado!');
+          showToast('Sinal registrado no extrato!');
           await loadAndRenderFicha();
         } catch (err) {
           showToast(err.message);
@@ -502,7 +543,10 @@ async function loadAndRenderFicha() {
     btnPayFull?.addEventListener('click', () =>
       withLoading(btnPayFull, async () => {
         try {
-          await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ depositPaid: ev.totalValue }) });
+          await apiFetch(`/events/${ev.id}/payments`, {
+            method: 'POST',
+            body: JSON.stringify({ amount: balance, method: 'PIX', note: 'Quitação do saldo' })
+          });
           const res = await apiFetch('/events');
           eventsCache = res.events;
           showToast('Saldo quitado!');
@@ -512,6 +556,50 @@ async function loadAndRenderFicha() {
         }
       })
     );
+
+    const newPayForm = document.getElementById('new-payment-form');
+    newPayForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = newPayForm.querySelector('button[type="submit"]');
+      await withLoading(btn, async () => {
+        try {
+          await apiFetch(`/events/${ev.id}/payments`, {
+            method: 'POST',
+            body: JSON.stringify({
+              amount: document.getElementById('pay-amount').value,
+              method: document.getElementById('pay-method').value,
+              note: document.getElementById('pay-note').value
+            })
+          });
+          const res = await apiFetch('/events');
+          eventsCache = res.events;
+          showToast('Pagamento lançado!');
+          await loadAndRenderFicha();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-del-payment]').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        withLoading(
+          btn,
+          async () => {
+            try {
+              await apiFetch(`/events/${ev.id}/payments/${btn.dataset.delPayment}`, { method: 'DELETE' });
+              const res = await apiFetch('/events');
+              eventsCache = res.events;
+              showToast('Lançamento removido.');
+              await loadAndRenderFicha();
+            } catch (err) {
+              showToast(err.message);
+            }
+          },
+          '...'
+        )
+      );
+    });
 
     const btnDeleteEvent = document.getElementById('btn-delete-event');
     btnDeleteEvent.addEventListener('click', () => {
@@ -562,8 +650,6 @@ async function loadAndRenderEscala() {
       const res = await apiFetch('/events');
       eventsCache = res.events;
     }
-    const staffRes = await apiFetch('/staff');
-    staffPool = staffRes.staff;
 
     if (!selectedEventId && eventsCache.length > 0) selectedEventId = eventsCache[0].id;
     populateSelect('escala-event-select');
@@ -582,6 +668,8 @@ async function loadAndRenderEscala() {
     }
 
     const { event: ev, assignments } = await apiFetch(`/events/${selectedEventId}`);
+    const staffRes = await apiFetch(`/staff?date=${encodeURIComponent(ev.eventDate)}&excludeEventId=${encodeURIComponent(ev.id)}`);
+    staffPool = staffRes.staff;
     const totalSlots = ev.slotsWaiter + ev.slotsKitchen + ev.slotsBar;
     const confirmed = assignments.filter((a) => a.confirmationStatus === 'CONFIRMADO').length;
 
@@ -644,7 +732,7 @@ async function loadAndRenderEscala() {
         <div class="flex gap-2">
           <label for="assign-staff-select" class="sr-only">Selecionar profissional</label>
           <select id="assign-staff-select" class="flex-1 min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white text-stone-900 focus:border-amber-600 focus:outline-none">
-            ${staffPool.length === 0 ? `<option value="">Cadastre um profissional acima primeiro</option>` : staffPool.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('')}
+            ${staffPool.length === 0 ? `<option value="">Cadastre um profissional acima primeiro</option>` : staffPool.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.role)})${s.conflictingEvents?.length ? ` — ⚠️ Já escalado em ${escapeHtml(s.conflictingEvents[0].eventTitle)}` : ''}</option>`).join('')}
           </select>
           <button type="button" id="btn-assign-staff" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shrink-0">+ Escalar</button>
         </div>
@@ -715,11 +803,15 @@ async function loadAndRenderEscala() {
         const staffMemberId = document.getElementById('assign-staff-select').value;
         if (!staffMemberId) return showToast('Cadastre um profissional primeiro.');
         try {
-          await apiFetch(`/events/${ev.id}/assignments`, {
+          const res = await apiFetch(`/events/${ev.id}/assignments`, {
             method: 'POST',
             body: JSON.stringify({ staffMemberId })
           });
-          showToast('Profissional escalado!');
+          if (res.dateConflicts?.length) {
+            showToast(`⚠️ Escalado, mas já possui evento nesta data (${res.dateConflicts[0].eventTitle})!`);
+          } else {
+            showToast('Profissional escalado!');
+          }
           await loadAndRenderEscala();
         } catch (err) {
           showToast(err.message);
