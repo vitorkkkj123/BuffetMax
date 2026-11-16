@@ -23,6 +23,7 @@ function mapEventRow(row) {
     slotsWaiter: Number(row.slots_waiter),
     slotsKitchen: Number(row.slots_kitchen),
     slotsBar: Number(row.slots_bar),
+    publicToken: row.public_token || null,
     createdAt: row.created_at
   };
 }
@@ -98,8 +99,20 @@ export async function getEventById(req, res, next) {
       throw new AppError('Evento não encontrado.', 404);
     }
 
+    const eventRow = eventResult.rows[0];
+    if (!eventRow.public_token) {
+      const generatedToken = crypto.randomUUID();
+      await query('UPDATE events SET public_token = $1 WHERE id = $2', [generatedToken, id]);
+      eventRow.public_token = generatedToken;
+    }
+
     const quotesResult = await query(
       'SELECT * FROM quotes WHERE event_id = $1 ORDER BY created_at DESC',
+      [id]
+    );
+
+    const paymentsResult = await query(
+      'SELECT id, amount, method, note, paid_at FROM event_payments WHERE event_id = $1 ORDER BY paid_at DESC',
       [id]
     );
 
@@ -114,7 +127,7 @@ export async function getEventById(req, res, next) {
     );
 
     return res.json({
-      event: mapEventRow(eventResult.rows[0]),
+      event: mapEventRow(eventRow),
       quotes: quotesResult.rows.map((q) => ({
         id: q.id,
         packageName: q.package_name,
@@ -124,6 +137,13 @@ export async function getEventById(req, res, next) {
         depositPercentage: Number(q.deposit_percentage),
         calculatedTotal: Number(q.calculated_total),
         createdAt: q.created_at
+      })),
+      payments: paymentsResult.rows.map((p) => ({
+        id: p.id,
+        amount: Number(p.amount),
+        method: p.method,
+        note: p.note || '',
+        paidAt: p.paid_at
       })),
       assignments: assignmentsResult.rows.map((a) => ({
         id: a.id,
@@ -162,14 +182,15 @@ export async function createEvent(req, res, next) {
     }
 
     const eventId = crypto.randomUUID();
+    const publicToken = crypto.randomUUID();
     const initialStatus = data.depositPaid > 0 ? 'SINAL_PAGO' : 'ORÇADO';
 
     await query(
       `INSERT INTO events (
         id, user_id, title, client_name, client_phone, event_date, setup_time, start_time,
         location, guests_count, menu_summary, operational_notes, status,
-        total_value, deposit_paid, slots_waiter, slots_kitchen, slots_bar
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+        total_value, deposit_paid, slots_waiter, slots_kitchen, slots_bar, public_token
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
       [
         eventId,
         req.userId,
@@ -188,7 +209,8 @@ export async function createEvent(req, res, next) {
         data.depositPaid,
         data.slotsWaiter,
         data.slotsKitchen,
-        data.slotsBar
+        data.slotsBar,
+        publicToken
       ]
     );
 

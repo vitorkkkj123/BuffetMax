@@ -196,5 +196,60 @@ describe('BuffetMax API Integration Tests', () => {
     });
     assert.equal(createPkg.status, 201);
     assert.equal(createPkg.data.pkg.pricePerGuest, 55);
+
+    // 9. Payment history & overpayment guard
+    const addPay = await api(`/api/events/${eventId}/payments`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({
+        amount: 4000,
+        method: 'PIX',
+        note: 'Parcela intermediária'
+      })
+    });
+    assert.equal(addPay.status, 201);
+    assert.equal(addPay.data.depositPaid, 12100);
+
+    const overPay = await api(`/api/events/${eventId}/payments`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ amount: 50000, method: 'PIX' })
+    });
+    assert.equal(overPay.status, 400);
+
+    // 10. Public contract endpoint (no operationalNotes leaked)
+    const eventDetail = await api(`/api/events/${eventId}`, {
+      headers: { Authorization: `Bearer ${tokenA}` }
+    });
+    assert.equal(eventDetail.status, 200);
+    assert.equal(eventDetail.data.payments.length, 1);
+    const contractToken = eventDetail.data.event.publicToken;
+    assert.ok(contractToken);
+
+    const pubContract = await api(`/api/public/contracts/${contractToken}`);
+    assert.equal(pubContract.status, 200);
+    assert.equal(pubContract.data.contract.buffetName, 'Buffet Sabor & Arte');
+    assert.equal(pubContract.data.contract.operationalNotes, undefined);
+
+    // 11. Staff date conflict detection on second event same date
+    const secondEv = await api('/api/events', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({
+        title: 'Aniversário VIP',
+        clientName: 'Pedro',
+        eventDate: '2026-11-28',
+        location: 'Salão Central',
+        guestsCount: 50,
+        totalValue: 5000
+      })
+    });
+    assert.equal(secondEv.status, 201);
+
+    const staffCheck = await api(`/api/staff?date=2026-11-28&excludeEventId=${secondEv.data.event.id}`, {
+      headers: { Authorization: `Bearer ${tokenA}` }
+    });
+    assert.equal(staffCheck.status, 200);
+    assert.equal(staffCheck.data.staff[0].conflictingEvents.length, 1);
   });
 });

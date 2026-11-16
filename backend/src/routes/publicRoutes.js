@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { getInviteByToken, respondToInvite } from '../controllers/publicInviteController.js';
+import { getContractByToken, getInviteByToken, respondToInvite } from '../controllers/publicInviteController.js';
 
 const router = Router();
 
 router.get('/invites/:token', getInviteByToken);
 router.patch('/invites/:token', respondToInvite);
+router.get('/contracts/:token', getContractByToken);
 
 export default router;

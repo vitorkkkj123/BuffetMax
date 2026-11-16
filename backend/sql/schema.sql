@@ -45,10 +45,23 @@ CREATE TABLE IF NOT EXISTS events (
   slots_waiter INTEGER NOT NULL DEFAULT 0 CHECK (slots_waiter >= 0),
   slots_kitchen INTEGER NOT NULL DEFAULT 0 CHECK (slots_kitchen >= 0),
   slots_bar INTEGER NOT NULL DEFAULT 0 CHECK (slots_bar >= 0),
+  public_token UUID UNIQUE DEFAULT gen_random_uuid(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_user_date ON events(user_id, event_date);
+CREATE INDEX IF NOT EXISTS idx_events_public_token ON events(public_token);
+
+CREATE TABLE IF NOT EXISTS event_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  amount NUMERIC(10, 2) NOT NULL CHECK (amount > 0),
+  method VARCHAR(20) NOT NULL CHECK (method IN ('PIX', 'CARTAO', 'DINHEIRO', 'TRANSFERENCIA')),
+  note VARCHAR(255),
+  paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_event ON event_payments(event_id);
 
 CREATE TABLE IF NOT EXISTS quotes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

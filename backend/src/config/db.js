@@ -53,10 +53,22 @@ const SQLITE_INIT_SQL = `
     slots_waiter INTEGER NOT NULL DEFAULT 0 CHECK (slots_waiter >= 0),
     slots_kitchen INTEGER NOT NULL DEFAULT 0 CHECK (slots_kitchen >= 0),
     slots_bar INTEGER NOT NULL DEFAULT 0 CHECK (slots_bar >= 0),
+    public_token TEXT UNIQUE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
   CREATE INDEX IF NOT EXISTS idx_events_user_date ON events(user_id, event_date);
+
+  CREATE TABLE IF NOT EXISTS event_payments (
+    id TEXT PRIMARY KEY,
+    event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    amount REAL NOT NULL CHECK (amount > 0),
+    method TEXT NOT NULL CHECK (method IN ('PIX', 'CARTAO', 'DINHEIRO', 'TRANSFERENCIA')),
+    note TEXT,
+    paid_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_payments_event ON event_payments(event_id);
 
   CREATE TABLE IF NOT EXISTS quotes (
     id TEXT PRIMARY KEY,
@@ -106,6 +118,10 @@ function getSqliteDb() {
   }
   sqliteDb = new DatabaseSync(dbFile);
   sqliteDb.exec(SQLITE_INIT_SQL);
+  const cols = sqliteDb.prepare('PRAGMA table_info(events)').all();
+  if (!cols.some((c) => c.name === 'public_token')) {
+    sqliteDb.exec('ALTER TABLE events ADD COLUMN public_token TEXT');
+  }
   return sqliteDb;
 }
 

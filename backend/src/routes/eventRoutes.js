@@ -7,6 +7,7 @@ import {
   listEvents,
   updateEvent
 } from '../controllers/eventController.js';
+import { addPayment, deletePayment } from '../controllers/paymentController.js';
 import { assignStaffToEvent, removeAssignment } from '../controllers/staffController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 
@@ -20,6 +21,10 @@ router.post('/', createEvent);
 router.get('/:id', getEventById);
 router.patch('/:id', updateEvent);
 router.delete('/:id', deleteEvent);
+
+// Histórico de pagamentos do evento
+router.post('/:id/payments', addPayment);
+router.delete('/:id/payments/:paymentId', deletePayment);
 
 // Escala de equipe vinculada ao evento
 router.post('/:id/assignments', assignStaffToEvent);
