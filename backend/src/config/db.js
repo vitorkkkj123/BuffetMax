@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
 import pg from 'pg';
 import { env } from './env.js';
 
@@ -110,8 +109,9 @@ const SQLITE_INIT_SQL = `
 let pool = null;
 let sqliteDb = null;
 
-function getSqliteDb() {
+async function getSqliteDb() {
   if (sqliteDb) return sqliteDb;
+  const { DatabaseSync } = await import('node:sqlite');
   const dbFile = env.sqlitePath || path.resolve(__dirname, '../../data/buffetmax.db');
   if (dbFile !== ':memory:') {
     fs.mkdirSync(path.dirname(dbFile), { recursive: true });
@@ -129,6 +129,7 @@ function getPgPool() {
   if (pool) return pool;
   pool = new Pool({
     connectionString: env.databaseUrl,
+    max: 5,
     ssl: env.nodeEnv === 'production' ? { rejectUnauthorized: false } : false
   });
   return pool;
@@ -154,7 +155,7 @@ export async function query(sql, params = []) {
     return getPgPool().query(sql, params);
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   const { convertedSql, orderedParams } = prepareSqliteQuery(sql, params);
   const trimmed = convertedSql.trim().toUpperCase();
   const returnsRows =
