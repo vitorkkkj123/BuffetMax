@@ -64,7 +64,7 @@ export async function deletePayment(req, res, next) {
     const { id: eventId, paymentId } = req.params;
 
     const eventRes = await query(
-      'SELECT id, deposit_paid FROM events WHERE id = $1 AND user_id = $2',
+      'SELECT id, deposit_paid, status FROM events WHERE id = $1 AND user_id = $2',
       [eventId, req.userId]
     );
     if (eventRes.rows.length === 0) {
@@ -82,15 +82,18 @@ export async function deletePayment(req, res, next) {
     const amountToRemove = Number(payRes.rows[0].amount);
     const currentPaid = Number(eventRes.rows[0].deposit_paid);
     const nextPaid = Math.max(0, Number((currentPaid - amountToRemove).toFixed(2)));
+    const currentStatus = eventRes.rows[0].status;
+    const nextStatus = nextPaid === 0 && currentStatus === 'SINAL_PAGO' ? 'ORÇADO' : currentStatus;
 
     await query('DELETE FROM event_payments WHERE id = $1 AND event_id = $2', [paymentId, eventId]);
-    await query('UPDATE events SET deposit_paid = $1 WHERE id = $2 AND user_id = $3', [
+    await query('UPDATE events SET deposit_paid = $1, status = $2 WHERE id = $3 AND user_id = $4', [
       nextPaid,
+      nextStatus,
       eventId,
       req.userId
     ]);
 
-    return res.json({ depositPaid: nextPaid });
+    return res.json({ depositPaid: nextPaid, status: nextStatus });
   } catch (err) {
     return next(err);
   }

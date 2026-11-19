@@ -58,10 +58,21 @@ export async function apiFetch(path, options = {}, { auth = true } = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = data.error || 'Erro ao comunicar com o servidor.';
+    const detailMsg = Array.isArray(data.details) && data.details[0]?.message ? data.details[0].message : '';
+    const msg = detailMsg || data.error || 'Erro ao comunicar com o servidor.';
     throw new Error(msg);
   }
   return data;
+}
+
+export function parseBRLInput(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const raw = String(value ?? '').trim().replace(/[R$\s]/g, '');
+  if (!raw) return NaN;
+  // Se contém vírgula, assume formato pt-BR (1.500,50 -> 1500.50)
+  const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
+  const num = Number(normalized);
+  return Number.isFinite(num) ? num : NaN;
 }
 
 export function formatBRL(value) {
@@ -85,7 +96,7 @@ export function escapeHtml(value) {
 
 export async function withLoading(button, asyncFn, loadingText = 'Salvando...') {
   if (!button || button.disabled) return;
-  const originalText = button.textContent;
+  const originalHtml = button.innerHTML;
   button.disabled = true;
   button.classList.add('opacity-60', 'cursor-not-allowed');
   button.textContent = loadingText;
@@ -94,6 +105,6 @@ export async function withLoading(button, asyncFn, loadingText = 'Salvando...') 
   } finally {
     button.disabled = false;
     button.classList.remove('opacity-60', 'cursor-not-allowed');
-    button.textContent = originalText;
+    button.innerHTML = originalHtml;
   }
 }

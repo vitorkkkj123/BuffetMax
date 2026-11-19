@@ -1,4 +1,4 @@
-import { apiFetch, clearSession, escapeHtml, formatBRL, formatDateBR, getStoredUser, withLoading } from './api.js';
+import { apiFetch, clearSession, escapeHtml, formatBRL, formatDateBR, getStoredUser, parseBRLInput, withLoading } from './api.js';
 
 const STATUS_CONFIG = {
   ORÇADO: { label: 'Orçado', badge: 'bg-stone-100 text-stone-700 border-stone-300' },
@@ -6,6 +6,75 @@ const STATUS_CONFIG = {
   SEMANA_EVENTO: { label: 'Semana do Evento', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
   CONCLUIDO: { label: 'Concluído', badge: 'bg-stone-900 text-white border-stone-900' }
 };
+
+const ROLE_LABELS = {
+  GARCOM: 'Garçom',
+  COZINHA: 'Cozinha',
+  BARMAN: 'Barman'
+};
+
+const PAYMENT_METHOD_LABELS = {
+  PIX: 'PIX',
+  CARTAO: 'Cartão',
+  DINHEIRO: 'Dinheiro',
+  TRANSFERENCIA: 'Transferência'
+};
+
+const ASSIGNMENT_STATUS_LABELS = {
+  PENDENTE: 'Pendente',
+  CONFIRMADO: 'Confirmado',
+  RECUSADO: 'Recusado'
+};
+
+const VALID_SCREENS = new Set(['pipeline', 'orcamento', 'ficha', 'escala']);
+
+const ICONS = {
+  alert: `<svg class="w-4 h-4 shrink-0 inline-block align-text-bottom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  calendar: `<svg class="w-3.5 h-3.5 shrink-0 inline-block align-text-bottom text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  pin: `<svg class="w-3.5 h-3.5 shrink-0 inline-block align-text-bottom text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  users: `<svg class="w-3.5 h-3.5 shrink-0 inline-block align-text-bottom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  fileText: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>`,
+  link: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  check: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`,
+  creditCard: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`
+};
+
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function persistNavState(screen, eventId) {
+  try {
+    sessionStorage.setItem('buffetmax_screen', screen);
+    if (eventId) sessionStorage.setItem('buffetmax_event_id', eventId);
+    const params = new URLSearchParams();
+    params.set('screen', screen);
+    if (eventId) params.set('event', eventId);
+    window.history.replaceState(null, '', `#${params.toString()}`);
+  } catch {
+    // Ignore storage/history restrictions
+  }
+}
+
+function restoreNavState() {
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const screenFromHash = hashParams.get('screen');
+  const eventFromHash = hashParams.get('event');
+  const screenFromStorage = sessionStorage.getItem('buffetmax_screen');
+  const eventFromStorage = sessionStorage.getItem('buffetmax_event_id');
+
+  const screen = VALID_SCREENS.has(screenFromHash)
+    ? screenFromHash
+    : VALID_SCREENS.has(screenFromStorage)
+      ? screenFromStorage
+      : 'pipeline';
+  const eventId = eventFromHash || eventFromStorage || null;
+  return { screen, eventId };
+}
 
 let eventsCache = [];
 let staffPool = [];
@@ -27,21 +96,50 @@ function showToast(msg) {
   }, 2600);
 }
 
-function copyText(text, msg) {
+function fallbackCopyText(text) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(textarea);
+  return ok;
+}
+
+async function copyText(text, msg) {
   if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => showToast(msg));
-  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(msg);
+      return;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (fallbackCopyText(text)) {
     showToast(msg);
+  } else {
+    showToast('Não foi possível copiar automaticamente. Copie o texto manualmente.');
   }
 }
 
 function renderErrorCard(container, message, onRetry) {
   container.innerHTML = `
     <div role="alert" class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-3">
-      <p class="text-sm font-bold text-rose-800">⚠️ ${escapeHtml(message)}</p>
-      <button type="button" class="retry-btn min-h-[44px] px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100/50 text-rose-800 font-bold text-xs rounded-xl transition">
-        Tentar novamente
-      </button>
+      <p class="text-sm font-bold text-rose-800 inline-flex items-center justify-center gap-1.5">${ICONS.alert} <span>${escapeHtml(message)}</span></p>
+      <div>
+        <button type="button" class="retry-btn min-h-[44px] px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100/50 text-rose-800 font-bold text-xs rounded-xl transition">
+          Tentar novamente
+        </button>
+      </div>
     </div>
   `;
   container.querySelector('.retry-btn')?.addEventListener('click', onRetry);
@@ -65,7 +163,9 @@ function renderSkeletonCards(container, count = 3) {
 }
 
 async function navigate(screen, eventId = null) {
+  if (!VALID_SCREENS.has(screen)) screen = 'pipeline';
   if (eventId) selectedEventId = eventId;
+  persistNavState(screen, selectedEventId);
 
   document.querySelectorAll('.screen').forEach((el) => el.classList.add('hidden'));
   document.getElementById(`screen-${screen}`).classList.remove('hidden');
@@ -185,10 +285,10 @@ function renderPipeline() {
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
-                <span class="text-xs font-semibold text-stone-500">📅 ${formatDateBR(ev.eventDate)}</span>
+                <span class="text-xs font-semibold text-stone-500 inline-flex items-center gap-1">${ICONS.calendar} ${formatDateBR(ev.eventDate)}</span>
               </div>
               <h3 class="font-display text-base sm:text-lg font-bold text-stone-900 mt-1.5 truncate">${escapeHtml(ev.title)}</h3>
-              <p class="text-xs text-stone-500 mt-0.5">📍 ${escapeHtml(ev.location)} • 👥 ${ev.guestsCount} conv.</p>
+              <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(ev.location)} • ${ev.guestsCount} conv.</p>
             </div>
             <div class="text-right shrink-0">
               <p class="text-[11px] font-medium text-stone-400">Total</p>
@@ -207,8 +307,8 @@ function renderPipeline() {
           </div>
 
           <div class="flex items-center justify-between gap-2 pt-0.5">
-            <span class="text-xs font-semibold ${confirmed < totalSlots ? 'text-amber-700' : 'text-emerald-700'}">
-              👷 Equipe: ${confirmed}/${totalSlots}
+            <span class="text-xs font-semibold inline-flex items-center gap-1.5 ${confirmed < totalSlots ? 'text-amber-700' : 'text-emerald-700'}">
+              ${ICONS.users} <span>Equipe: ${confirmed}/${totalSlots}</span>
             </span>
             <div class="flex gap-2">
               <button type="button" data-go-escala="${ev.id}" class="min-h-[40px] px-3.5 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl transition">
@@ -319,13 +419,17 @@ function renderPackagesModal() {
   });
 }
 
+let dateCheckTimer = null;
+let dateCheckController = null;
+
 function getCalcData() {
   const clientName = document.getElementById('calc-client').value.trim();
   const clientPhone = document.getElementById('calc-phone').value.trim();
   const eventDate = document.getElementById('calc-date').value;
   const type = document.getElementById('calc-type').value;
   const location = document.getElementById('calc-location').value.trim();
-  const guestsCount = Number(document.getElementById('calc-guests').value || 100);
+  const rawGuests = Number(document.getElementById('calc-guests-input').value || document.getElementById('calc-guests').value || 100);
+  const guestsCount = Number.isFinite(rawGuests) && rawGuests >= 1 ? Math.round(rawGuests) : 1;
   const pkg = document.querySelector('input[name="calc-pkg"]:checked');
   const pricePerGuest = pkg ? Number(pkg.value) : 0;
   const packageName = pkg ? pkg.dataset.name : 'Personalizado';
@@ -343,37 +447,59 @@ function getCalcData() {
   const extrasTotal = extrasPerGuest * guestsCount + extrasFixed;
   const totalValue = guestsCount * pricePerGuest + extrasTotal;
   const depositPct = Number(document.getElementById('calc-signal-pct').value);
-  const signalVal = totalValue * depositPct;
-  const balanceVal = totalValue - signalVal;
+  const signalVal = Number((totalValue * depositPct).toFixed(2));
+  const balanceVal = Number((totalValue - signalVal).toFixed(2));
 
   return { clientName, clientPhone, eventDate, type, location, guestsCount, packageName, pricePerGuest, extras, extrasTotal, depositPct, totalValue, signalVal, balanceVal };
 }
 
-async function updateCalculatorUI() {
+function updateCalculatorUI() {
   const d = getCalcData();
-  document.getElementById('calc-guests-label').textContent = `${d.guestsCount} pessoas`;
   document.getElementById('calc-summary-guests').textContent = `${d.guestsCount} conv.`;
   document.getElementById('calc-total').textContent = formatBRL(d.totalValue);
-  document.getElementById('calc-per-guest').textContent = `${formatBRL(d.totalValue / d.guestsCount)} por convidado`;
+  document.getElementById('calc-per-guest').textContent = `${formatBRL(d.guestsCount > 0 ? d.totalValue / d.guestsCount : 0)} por convidado`;
   document.getElementById('calc-signal-val').textContent = formatBRL(d.signalVal);
   document.getElementById('calc-balance-val').textContent = formatBRL(d.balanceVal);
 
   const warnEl = document.getElementById('calc-date-warning');
-  if (d.eventDate) {
+  clearTimeout(dateCheckTimer);
+  if (dateCheckController) {
+    dateCheckController.abort();
+    dateCheckController = null;
+  }
+
+  if (!d.eventDate) {
+    warnEl.classList.add('hidden');
+    return;
+  }
+
+  const todayISO = getTodayISO();
+  const isPastDate = d.eventDate < todayISO;
+
+  dateCheckTimer = setTimeout(async () => {
+    dateCheckController = new AbortController();
+    const warnings = [];
+    if (isPastDate) {
+      warnings.push('Atenção: a data escolhida já passou.');
+    }
     try {
-      const { hasConflict, conflicts } = await apiFetch(`/events/check-date?date=${d.eventDate}`);
+      const { hasConflict, conflicts } = await apiFetch(`/events/check-date?date=${encodeURIComponent(d.eventDate)}`, {
+        signal: dateCheckController.signal
+      });
       if (hasConflict) {
-        warnEl.textContent = `⚠️ Já existe evento confirmado nesta data (${conflicts[0].title}).`;
-        warnEl.classList.remove('hidden');
-      } else {
-        warnEl.classList.add('hidden');
+        warnings.push(`Atenção: já existe evento confirmado nesta data (${conflicts[0].title}).`);
       }
     } catch {
+      // Ignore abort or transient check errors
+    }
+
+    if (warnings.length > 0) {
+      warnEl.textContent = warnings.join(' ');
+      warnEl.classList.remove('hidden');
+    } else {
       warnEl.classList.add('hidden');
     }
-  } else {
-    warnEl.classList.add('hidden');
-  }
+  }, 250);
 }
 
 // ==================== FICHA TÉCNICA ====================
@@ -412,8 +538,11 @@ async function loadAndRenderFicha() {
     }
 
     const { event: ev, quotes, payments = [] } = await apiFetch(`/events/${selectedEventId}`);
-    const balance = Math.max(0, ev.totalValue - ev.depositPaid);
+    const balance = Math.max(0, Number((ev.totalValue - ev.depositPaid).toFixed(2)));
     const pct = ev.totalValue > 0 ? Math.min(100, Math.round((ev.depositPaid / ev.totalValue) * 100)) : 0;
+    const signalPct = quotes[0]?.depositPercentage ?? 0.5;
+    const signalPctLabel = Math.round(signalPct * 100);
+    const signalAmount = Number(Math.min(balance, ev.totalValue * signalPct).toFixed(2));
     const contractUrl = ev.publicToken
       ? `${window.location.origin}${window.location.pathname.replace('app.html', 'contrato.html')}?token=${ev.publicToken}`
       : '';
@@ -440,15 +569,15 @@ async function loadAndRenderFicha() {
         </div>
         ${contractUrl ? `
           <div class="flex flex-wrap gap-2 pt-1 no-print">
-            <a href="${contractUrl}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">📄 Abrir Contrato / PDF</a>
-            <button type="button" id="btn-copy-contract" class="min-h-[40px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs px-4 py-2 rounded-xl transition">🔗 Copiar Link do Contrato</button>
+            <a href="${contractUrl}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">${ICONS.fileText} <span>Abrir Contrato / PDF</span></a>
+            <button type="button" id="btn-copy-contract" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs px-4 py-2 rounded-xl transition">${ICONS.link} <span>Copiar Link do Contrato</span></button>
           </div>
         ` : ''}
       </article>
 
       <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-4">
         <div class="flex items-center justify-between">
-          <h4 class="font-display text-base font-bold text-stone-900">💰 Financeiro &amp; Extrato</h4>
+          <h4 class="font-display text-base font-bold text-stone-900">Financeiro &amp; Extrato</h4>
           <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">${pct}% quitado</span>
         </div>
         <div class="grid grid-cols-3 gap-2.5 text-center">
@@ -458,19 +587,19 @@ async function loadAndRenderFicha() {
         </div>
         ${balance > 0 ? `
           <div class="flex flex-wrap gap-2.5 no-print">
-            ${ev.depositPaid === 0 ? `<button type="button" id="btn-pay-signal" class="flex-1 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">✅ Registrar Sinal (50%)</button>` : ''}
-            <button type="button" id="btn-pay-full" class="flex-1 min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">💳 Quitar Saldo Restante</button>
+            ${ev.depositPaid === 0 ? `<button type="button" id="btn-pay-signal" class="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">${ICONS.check} <span>Registrar Sinal (${signalPctLabel}%)</span></button>` : ''}
+            <button type="button" id="btn-pay-full" class="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition">${ICONS.creditCard} <span>Quitar Saldo Restante</span></button>
           </div>
-          <form id="new-payment-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-stone-100 no-print">
-            <input id="pay-amount" type="number" min="0.01" step="0.01" max="${balance}" required placeholder="Valor (R$)" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs" />
-            <select id="pay-method" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs bg-white">
+          <form id="new-payment-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-stone-100 no-print" novalidate>
+            <input id="pay-amount" type="text" inputmode="decimal" required placeholder="Valor (ex: 500,00)" class="min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <select id="pay-method" class="min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white">
               <option value="PIX">PIX</option>
               <option value="CARTAO">Cartão</option>
               <option value="DINHEIRO">Dinheiro</option>
               <option value="TRANSFERENCIA">Transferência</option>
             </select>
-            <input id="pay-note" placeholder="Obs. (ex: 1ª parcela)" class="min-h-[40px] border border-stone-300 rounded-xl px-3 py-1.5 text-xs" />
-            <button type="submit" class="min-h-[40px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition">+ Lançar Pagamento</button>
+            <input id="pay-note" placeholder="Obs. (ex: 1ª parcela)" class="min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <button type="submit" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition">+ Lançar Pagamento</button>
           </form>
         ` : ''}
         ${payments.length > 0 ? `
@@ -479,10 +608,10 @@ async function loadAndRenderFicha() {
             <div class="divide-y divide-stone-100">
               ${payments.map((p) => `
                 <div class="py-2 flex items-center justify-between gap-2">
-                  <span>${formatDateBR(p.paidAt)} • <strong>${escapeHtml(p.method)}</strong>${p.note ? ` — ${escapeHtml(p.note)}` : ''}</span>
+                  <span>${formatDateBR(p.paidAt)} • <strong>${escapeHtml(PAYMENT_METHOD_LABELS[p.method] || p.method)}</strong>${p.note ? ` — ${escapeHtml(p.note)}` : ''}</span>
                   <div class="flex items-center gap-2">
                     <strong class="text-emerald-700">${formatBRL(p.amount)}</strong>
-                    <button type="button" data-del-payment="${p.id}" class="text-rose-600 font-bold px-1.5 py-0.5 rounded hover:bg-rose-50 no-print" aria-label="Remover pagamento">&times;</button>
+                    <button type="button" data-del-payment="${p.id}" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-base text-rose-600 font-bold rounded-xl hover:bg-rose-50 no-print" aria-label="Remover pagamento">&times;</button>
                   </div>
                 </div>
               `).join('')}
@@ -492,7 +621,7 @@ async function loadAndRenderFicha() {
       </article>
 
       <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3">
-        <h4 class="font-display text-base font-bold text-stone-900">🍽️ Cardápio &amp; Observações</h4>
+        <h4 class="font-display text-base font-bold text-stone-900">Cardápio &amp; Observações</h4>
         <p class="text-xs text-stone-700 bg-canvas border border-stone-200/70 p-3.5 rounded-xl">${escapeHtml(ev.menuSummary || (quotes[0] ? `Pacote: ${quotes[0].packageName}` : 'Sem resumo de cardápio.'))}</p>
         <div>
           <label for="ficha-notes" class="block text-xs font-semibold text-stone-700 mb-1.5">Notas Operacionais</label>
@@ -505,14 +634,24 @@ async function loadAndRenderFicha() {
       </article>
     `;
 
-    document.getElementById('ficha-status-select').addEventListener('change', async (e) => {
+    let previousStatus = ev.status;
+    const statusSelect = document.getElementById('ficha-status-select');
+    statusSelect.addEventListener('change', async (e) => {
+      const nextStatus = e.target.value;
+      statusSelect.disabled = true;
+      statusSelect.classList.add('opacity-60');
       try {
-        await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) });
+        await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ status: nextStatus }) });
+        previousStatus = nextStatus;
         showToast('Status atualizado!');
         const res = await apiFetch('/events');
         eventsCache = res.events;
       } catch (err) {
+        statusSelect.value = previousStatus;
         showToast(err.message);
+      } finally {
+        statusSelect.disabled = false;
+        statusSelect.classList.remove('opacity-60');
       }
     });
 
@@ -527,7 +666,7 @@ async function loadAndRenderFicha() {
         try {
           await apiFetch(`/events/${ev.id}/payments`, {
             method: 'POST',
-            body: JSON.stringify({ amount: Math.round(ev.totalValue * 0.5), method: 'PIX', note: 'Sinal de reserva (50%)' })
+            body: JSON.stringify({ amount: signalAmount, method: 'PIX', note: `Sinal de reserva (${signalPctLabel}%)` })
           });
           const res = await apiFetch('/events');
           eventsCache = res.events;
@@ -560,16 +699,23 @@ async function loadAndRenderFicha() {
     const newPayForm = document.getElementById('new-payment-form');
     newPayForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const amount = parseBRLInput(document.getElementById('pay-amount').value);
+      const method = document.getElementById('pay-method').value;
+      const note = document.getElementById('pay-note').value.trim();
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return showToast('Informe um valor de pagamento válido maior que zero.');
+      }
+      if (amount > balance) {
+        return showToast(`O valor não pode ultrapassar o saldo restante (${formatBRL(balance)}).`);
+      }
+
       const btn = newPayForm.querySelector('button[type="submit"]');
       await withLoading(btn, async () => {
         try {
           await apiFetch(`/events/${ev.id}/payments`, {
             method: 'POST',
-            body: JSON.stringify({
-              amount: document.getElementById('pay-amount').value,
-              method: document.getElementById('pay-method').value,
-              note: document.getElementById('pay-note').value
-            })
+            body: JSON.stringify({ amount, method, note })
           });
           const res = await apiFetch('/events');
           eventsCache = res.events;
@@ -582,8 +728,11 @@ async function loadAndRenderFicha() {
     });
 
     container.querySelectorAll('[data-del-payment]').forEach((btn) => {
-      btn.addEventListener('click', () =>
-        withLoading(
+      btn.addEventListener('click', () => {
+        if (!window.confirm('Tem certeza que deseja remover este pagamento do extrato?')) {
+          return;
+        }
+        return withLoading(
           btn,
           async () => {
             try {
@@ -597,8 +746,8 @@ async function loadAndRenderFicha() {
             }
           },
           '...'
-        )
-      );
+        );
+      });
     });
 
     const btnDeleteEvent = document.getElementById('btn-delete-event');
@@ -678,9 +827,9 @@ async function loadAndRenderEscala() {
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h3 class="font-display text-lg font-bold text-stone-900 truncate">${escapeHtml(ev.title)}</h3>
-            <p class="text-xs text-stone-500 mt-0.5">📅 ${formatDateBR(ev.eventDate)} • Chegada: ${escapeHtml(ev.setupTime || '-')}</p>
+            <p class="text-xs text-stone-500 mt-0.5">Data: ${formatDateBR(ev.eventDate)} • Chegada: ${escapeHtml(ev.setupTime || '-')}</p>
           </div>
-          <span class="text-xs font-bold px-3 py-1 rounded-full shrink-0 ${confirmed >= totalSlots && totalSlots > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${confirmed}/${totalSlots} confirmados</span>
+          <span id="escala-confirmed-badge" class="text-xs font-bold px-3 py-1 rounded-full shrink-0 ${confirmed >= totalSlots && totalSlots > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${confirmed}/${totalSlots} confirmados</span>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5 text-center">
@@ -695,7 +844,7 @@ async function loadAndRenderEscala() {
               <p class="text-[11px] font-bold text-stone-700">${s.label}</p>
               <div class="flex items-center justify-center gap-2 mt-2">
                 <button type="button" data-slot-key="${s.key}" data-delta="-1" aria-label="Diminuir vagas de ${s.label}" class="slot-btn w-9 h-9 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg text-sm font-bold transition">-</button>
-                <span class="text-base font-extrabold text-stone-900 min-w-[20px]">${s.val}</span>
+                <span data-slot-val="${s.key}" class="text-base font-extrabold text-stone-900 min-w-[20px]">${s.val}</span>
                 <button type="button" data-slot-key="${s.key}" data-delta="1" aria-label="Aumentar vagas de ${s.label}" class="slot-btn w-9 h-9 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg text-sm font-bold transition">+</button>
               </div>
             </div>`
@@ -705,8 +854,8 @@ async function loadAndRenderEscala() {
       </article>
 
       <article class="bg-white border border-stone-200 rounded-2xl p-5 shadow-[0_1px_3px_rgba(28,25,23,0.03)] space-y-3.5">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Cadastrar Novo Profissional no Pool</h4>
-        <form id="new-staff-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Cadastrar Novo Profissional na Equipe</h4>
+        <form id="new-staff-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5" novalidate>
           <div>
             <label for="staff-name" class="sr-only">Nome do profissional</label>
             <input id="staff-name" required placeholder="Nome" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
@@ -721,7 +870,7 @@ async function loadAndRenderEscala() {
           </div>
           <div>
             <label for="staff-phone" class="sr-only">WhatsApp</label>
-            <input id="staff-phone" required placeholder="WhatsApp" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+            <input id="staff-phone" type="tel" required placeholder="WhatsApp (com DDD)" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
           </div>
           <button type="submit" class="min-h-[44px] bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs py-2 rounded-xl transition">+ Cadastrar</button>
         </form>
@@ -731,8 +880,8 @@ async function loadAndRenderEscala() {
         <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">Escalar para este Evento</h4>
         <div class="flex gap-2">
           <label for="assign-staff-select" class="sr-only">Selecionar profissional</label>
-          <select id="assign-staff-select" class="flex-1 min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white text-stone-900 focus:border-amber-600 focus:outline-none">
-            ${staffPool.length === 0 ? `<option value="">Cadastre um profissional acima primeiro</option>` : staffPool.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.role)})${s.conflictingEvents?.length ? ` — ⚠️ Já escalado em ${escapeHtml(s.conflictingEvents[0].eventTitle)}` : ''}</option>`).join('')}
+          <select id="assign-staff-select" class="flex-1 min-w-0 min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs bg-white text-stone-900 focus:border-amber-600 focus:outline-none">
+            ${staffPool.length === 0 ? `<option value="">Cadastre um profissional acima primeiro</option>` : staffPool.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(ROLE_LABELS[s.role] || s.role)})${s.conflictingEvents?.length ? ` — [Conflito: ${escapeHtml(s.conflictingEvents[0].eventTitle)}]` : ''}</option>`).join('')}
           </select>
           <button type="button" id="btn-assign-staff" class="min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shrink-0">+ Escalar</button>
         </div>
@@ -745,12 +894,12 @@ async function loadAndRenderEscala() {
             <div class="py-3 flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-xs font-bold text-stone-900">${escapeHtml(a.staffName)}</p>
-                <p class="text-[11px] text-stone-500">${escapeHtml(a.assignedRole)} • ${escapeHtml(a.staffPhone)}</p>
+                <p class="text-[11px] text-stone-500">${escapeHtml(ROLE_LABELS[a.assignedRole] || a.assignedRole)} • ${escapeHtml(a.staffPhone)}</p>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${a.confirmationStatus === 'CONFIRMADO' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : a.confirmationStatus === 'RECUSADO' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${a.confirmationStatus}</span>
-                <button type="button" data-copy-invite="${a.inviteToken}" data-staff-name="${escapeHtml(a.staffName)}" class="min-h-[36px] text-xs bg-stone-100 hover:bg-stone-200 text-stone-800 px-3 py-1 rounded-xl font-semibold transition">🔗 Link</button>
-                <button type="button" data-remove-assign="${a.id}" aria-label="Remover ${escapeHtml(a.staffName)} da escala" class="min-w-[36px] min-h-[36px] text-sm text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-xl font-bold transition">&times;</button>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${a.confirmationStatus === 'CONFIRMADO' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : a.confirmationStatus === 'RECUSADO' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${ASSIGNMENT_STATUS_LABELS[a.confirmationStatus] || a.confirmationStatus}</span>
+                <button type="button" data-copy-invite="${a.inviteToken}" data-staff-name="${escapeHtml(a.staffName)}" class="min-h-[40px] inline-flex items-center gap-1.5 text-xs bg-stone-100 hover:bg-stone-200 text-stone-800 px-3 py-1 rounded-xl font-semibold transition">${ICONS.link} <span>Copiar Link</span></button>
+                <button type="button" data-remove-assign="${a.id}" data-status="${a.confirmationStatus}" data-staff-name="${escapeHtml(a.staffName)}" aria-label="Remover ${escapeHtml(a.staffName)} da escala" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-base text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-xl font-bold transition">&times;</button>
               </div>
             </div>`
             )
@@ -767,8 +916,21 @@ async function loadAndRenderEscala() {
             const key = btn.dataset.slotKey;
             const delta = Number(btn.dataset.delta);
             const nextVal = Math.max(0, ev[key] + delta);
-            await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ [key]: nextVal }) });
-            await loadAndRenderEscala();
+            if (nextVal === ev[key]) return;
+            try {
+              await apiFetch(`/events/${ev.id}`, { method: 'PATCH', body: JSON.stringify({ [key]: nextVal }) });
+              ev[key] = nextVal;
+              const valEl = container.querySelector(`[data-slot-val="${key}"]`);
+              if (valEl) valEl.textContent = String(nextVal);
+              const nextTotalSlots = ev.slotsWaiter + ev.slotsKitchen + ev.slotsBar;
+              const badgeEl = document.getElementById('escala-confirmed-badge');
+              if (badgeEl) {
+                badgeEl.textContent = `${confirmed}/${nextTotalSlots} confirmados`;
+                badgeEl.className = `text-xs font-bold px-3 py-1 rounded-full shrink-0 ${confirmed >= nextTotalSlots && nextTotalSlots > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`;
+              }
+            } catch (err) {
+              showToast(err.message);
+            }
           },
           '...'
         )
@@ -778,16 +940,23 @@ async function loadAndRenderEscala() {
     const newStaffForm = document.getElementById('new-staff-form');
     newStaffForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const name = document.getElementById('staff-name').value.trim();
+      const role = document.getElementById('staff-role').value;
+      const phone = document.getElementById('staff-phone').value.trim();
+
+      if (name.length < 2) {
+        return showToast('Informe o nome completo do profissional.');
+      }
+      if (phone.length < 8) {
+        return showToast('Informe o WhatsApp com DDD (mín. 8 dígitos).');
+      }
+
       const btn = newStaffForm.querySelector('button[type="submit"]');
       await withLoading(btn, async () => {
         try {
           await apiFetch('/staff', {
             method: 'POST',
-            body: JSON.stringify({
-              name: document.getElementById('staff-name').value,
-              role: document.getElementById('staff-role').value,
-              phone: document.getElementById('staff-phone').value
-            })
+            body: JSON.stringify({ name, role, phone })
           });
           showToast('Profissional cadastrado!');
           await loadAndRenderEscala();
@@ -808,7 +977,7 @@ async function loadAndRenderEscala() {
             body: JSON.stringify({ staffMemberId })
           });
           if (res.dateConflicts?.length) {
-            showToast(`⚠️ Escalado, mas já possui evento nesta data (${res.dateConflicts[0].eventTitle})!`);
+            showToast(`Atenção: escalado, mas já possui evento nesta data (${res.dateConflicts[0].eventTitle}).`);
           } else {
             showToast('Profissional escalado!');
           }
@@ -828,8 +997,11 @@ async function loadAndRenderEscala() {
     });
 
     container.querySelectorAll('[data-remove-assign]').forEach((btn) => {
-      btn.addEventListener('click', () =>
-        withLoading(
+      btn.addEventListener('click', () => {
+        if (btn.dataset.status === 'CONFIRMADO' && !window.confirm(`${btn.dataset.staffName} já confirmou presença. Deseja realmente removê-lo da escala?`)) {
+          return;
+        }
+        return withLoading(
           btn,
           async () => {
             try {
@@ -841,8 +1013,8 @@ async function loadAndRenderEscala() {
             }
           },
           '...'
-        )
-      );
+        );
+      });
     });
   } catch (err) {
     renderErrorCard(container, err.message || 'Erro ao carregar a escala.', loadAndRenderEscala);
@@ -867,7 +1039,26 @@ document.querySelectorAll('[data-nav]').forEach((btn) => {
 document.getElementById('btn-new-quote').addEventListener('click', () => navigate('orcamento'));
 document.getElementById('pipeline-search').addEventListener('input', renderPipeline);
 
-['calc-guests', 'calc-date', 'calc-signal-pct'].forEach((id) => {
+const calcDateEl = document.getElementById('calc-date');
+calcDateEl.min = getTodayISO();
+
+const calcGuestsRange = document.getElementById('calc-guests');
+const calcGuestsInput = document.getElementById('calc-guests-input');
+
+calcGuestsRange.addEventListener('input', () => {
+  calcGuestsInput.value = calcGuestsRange.value;
+  updateCalculatorUI();
+});
+
+calcGuestsInput.addEventListener('input', () => {
+  const num = Number(calcGuestsInput.value);
+  if (Number.isFinite(num) && num >= 20 && num <= 400) {
+    calcGuestsRange.value = String(num);
+  }
+  updateCalculatorUI();
+});
+
+['calc-date', 'calc-signal-pct'].forEach((id) => {
   document.getElementById(id).addEventListener('input', updateCalculatorUI);
 });
 document.querySelectorAll('.calc-extra').forEach((el) => {
@@ -895,16 +1086,23 @@ document.addEventListener('keydown', (e) => {
 const newPkgForm = document.getElementById('new-package-form');
 newPkgForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const name = document.getElementById('pkg-name').value.trim();
+  const pricePerGuest = parseBRLInput(document.getElementById('pkg-price').value);
+  const description = document.getElementById('pkg-desc').value.trim();
+
+  if (name.length < 2) {
+    return showToast('Informe o nome do pacote.');
+  }
+  if (!Number.isFinite(pricePerGuest) || pricePerGuest < 0) {
+    return showToast('Informe um valor válido por pessoa.');
+  }
+
   const btn = newPkgForm.querySelector('button[type="submit"]');
   await withLoading(btn, async () => {
     try {
       await apiFetch('/packages', {
         method: 'POST',
-        body: JSON.stringify({
-          name: document.getElementById('pkg-name').value,
-          pricePerGuest: document.getElementById('pkg-price').value,
-          description: document.getElementById('pkg-desc').value
-        })
+        body: JSON.stringify({ name, pricePerGuest, description })
       });
       newPkgForm.reset();
       showToast('Pacote adicionado!');
@@ -918,9 +1116,23 @@ newPkgForm.addEventListener('submit', async (e) => {
 
 document.getElementById('btn-copy-wa').addEventListener('click', () => {
   const d = getCalcData();
-  const msg = `*PROPOSTA - ${user?.buffetName || 'BuffetMax'}*\n\nOlá *${d.clientName || 'Cliente'}*! Segue orçamento para ${d.type}:\n📅 Data: ${formatDateBR(d.eventDate)}\n📍 Local: ${d.location || 'A definir'}\n👥 Convidados: ${d.guestsCount}\n🍴 Pacote: ${d.packageName}\n\n💰 *Total:* ${formatBRL(d.totalValue)}\n🔒 *Sinal (${Math.round(d.depositPct * 100)}%):* ${formatBRL(d.signalVal)}\n📌 *Saldo:* ${formatBRL(d.balanceVal)}`;
+  const msg = `*PROPOSTA COMERCIAL — ${user?.buffetName || 'BuffetMax'}*\n\nOlá *${d.clientName || 'Cliente'}*! Segue o orçamento para ${d.type}:\n• Data: ${formatDateBR(d.eventDate)}\n• Local: ${d.location || 'A definir'}\n• Convidados: ${d.guestsCount} pessoas\n• Pacote: ${d.packageName}\n\n*Valor Total:* ${formatBRL(d.totalValue)}\n*Sinal (${Math.round(d.depositPct * 100)}%):* ${formatBRL(d.signalVal)}\n*Saldo Restante:* ${formatBRL(d.balanceVal)}`;
   copyText(msg, 'Proposta copiada para o WhatsApp!');
 });
+
+function resetCalculatorForm() {
+  document.getElementById('calc-client').value = '';
+  document.getElementById('calc-phone').value = '';
+  document.getElementById('calc-date').value = '';
+  document.getElementById('calc-location').value = '';
+  calcGuestsRange.value = '100';
+  calcGuestsInput.value = '100';
+  document.querySelectorAll('.calc-extra').forEach((chk) => {
+    chk.checked = false;
+  });
+  document.getElementById('calc-date-warning').classList.add('hidden');
+  updateCalculatorUI();
+}
 
 const btnSaveQuote = document.getElementById('btn-save-quote');
 btnSaveQuote.addEventListener('click', () => {
@@ -928,8 +1140,14 @@ btnSaveQuote.addEventListener('click', () => {
   if (!d.clientName || !d.eventDate || !d.location) {
     return showToast('Preencha Cliente, Data e Local.');
   }
+  if (d.guestsCount < 1) {
+    return showToast('Informe pelo menos 1 convidado.');
+  }
   if (packagesCache.length === 0 && d.totalValue <= 0) {
     return showToast('Cadastre ao menos um pacote antes de salvar.');
+  }
+  if (d.eventDate < getTodayISO() && !window.confirm('A data escolhida já passou. Deseja salvar este orçamento mesmo assim?')) {
+    return;
   }
   return withLoading(btnSaveQuote, async () => {
     try {
@@ -959,6 +1177,7 @@ btnSaveQuote.addEventListener('click', () => {
         })
       });
       selectedEventId = res.event.id;
+      resetCalculatorForm();
       showToast('Orçamento salvo no Pipeline!');
       await navigate('pipeline');
     } catch (err) {
@@ -969,12 +1188,16 @@ btnSaveQuote.addEventListener('click', () => {
 
 document.getElementById('ficha-event-select').addEventListener('change', (e) => {
   selectedEventId = e.target.value;
+  persistNavState('ficha', selectedEventId);
   loadAndRenderFicha();
 });
 
 document.getElementById('escala-event-select').addEventListener('change', (e) => {
   selectedEventId = e.target.value;
+  persistNavState('escala', selectedEventId);
   loadAndRenderEscala();
 });
 
-navigate('pipeline');
+const initialNav = restoreNavState();
+if (initialNav.eventId) selectedEventId = initialNav.eventId;
+navigate(initialNav.screen);

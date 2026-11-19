@@ -41,7 +41,7 @@
       <!-- Error State -->
       <div id="invite-error" role="alert" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-start gap-2.5 text-xs font-semibold">
-          <span aria-hidden="true">⚠️</span>
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <p id="invite-error-text"></p>
         </div>
         <button id="btn-retry-invite" type="button" class="w-full min-h-[44px] bg-white border border-rose-200 hover:bg-rose-100/50 text-rose-800 font-bold text-xs rounded-xl transition">
@@ -84,11 +84,13 @@
         <div id="status-banner" aria-live="polite" class="text-center text-xs font-bold py-3 px-4 rounded-xl border"></div>
 
         <div class="grid grid-cols-2 gap-3 pt-1">
-          <button id="btn-confirm" type="button" class="min-h-[48px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs px-3 py-3 rounded-xl shadow-sm transition">
-            ✅ Confirmar Presença
+          <button id="btn-confirm" type="button" class="min-h-[48px] inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs px-3 py-3 rounded-xl shadow-sm transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Confirmar Presença</span>
           </button>
-          <button id="btn-decline" type="button" class="min-h-[48px] bg-white hover:bg-rose-50 active:scale-[0.98] border border-rose-200 text-rose-700 font-bold text-xs px-3 py-3 rounded-xl transition">
-            ❌ Não Posso Ir
+          <button id="btn-decline" type="button" class="min-h-[48px] inline-flex items-center justify-center gap-1.5 bg-white hover:bg-rose-50 active:scale-[0.98] border border-rose-200 text-rose-700 font-bold text-xs px-3 py-3 rounded-xl transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span>Não Posso Ir</span>
           </button>
         </div>
       </section>
@@ -115,13 +117,13 @@
     function renderStatus(status) {
       if (status === 'CONFIRMADO') {
         bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800';
-        bannerEl.textContent = '✅ Sua presença está CONFIRMADA!';
+        bannerEl.textContent = 'Presença confirmada na escala.';
       } else if (status === 'RECUSADO') {
         bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-800';
-        bannerEl.textContent = '❌ Você informou que não poderá comparecer.';
+        bannerEl.textContent = 'Ausência registrada. Você informou que não poderá comparecer.';
       } else {
         bannerEl.className = 'text-center text-xs font-bold py-3 px-4 rounded-xl border bg-amber-50 border-amber-200 text-amber-800';
-        bannerEl.textContent = '⏳ Aguardando sua confirmação abaixo';
+        bannerEl.textContent = 'Aguardando sua confirmação abaixo.';
       }
     }
 
@@ -143,10 +145,11 @@
         loadingEl.classList.add('hidden');
         cardEl.classList.remove('hidden');
 
+        const roleLabels = { GARCOM: 'Garçom', COZINHA: 'Cozinha', BARMAN: 'Barman' };
         document.getElementById('buffet-name').textContent = invite.buffetName;
         document.getElementById('event-title').textContent = invite.eventTitle;
         document.getElementById('staff-name').textContent = invite.staffName;
-        document.getElementById('assigned-role').textContent = invite.assignedRole;
+        document.getElementById('assigned-role').textContent = roleLabels[invite.assignedRole] || invite.assignedRole;
         document.getElementById('event-date').textContent = formatDateBR(invite.eventDate);
         document.getElementById('setup-time').textContent = invite.setupTime || '-';
         document.getElementById('start-time').textContent = invite.startTime || '-';

@@ -109,9 +109,12 @@
           </div>
 
           <div class="bg-canvas border border-stone-200 rounded-xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <label for="calc-guests" class="text-xs font-semibold text-stone-800">Nº de Convidados</label>
-              <span id="calc-guests-label" class="text-xs font-extrabold text-stone-900 bg-white px-3 py-1 rounded-lg border border-stone-200 shadow-sm">100 pessoas</span>
+              <div class="flex items-center gap-1.5">
+                <input id="calc-guests-input" type="number" min="1" max="2000" value="100" aria-label="Quantidade exata de convidados" class="w-20 min-h-[36px] bg-white border border-stone-300 rounded-lg px-2 py-1 text-center text-sm font-extrabold text-stone-900 focus:border-amber-600 focus:outline-none" />
+                <span class="text-xs font-semibold text-stone-500">pessoas</span>
+              </div>
             </div>
             <input id="calc-guests" type="range" min="20" max="400" step="10" value="100" class="w-full bm-range" />
           </div>
@@ -119,8 +122,9 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold text-stone-800">Pacote de Cardápio</span>
-              <button id="btn-manage-packages" type="button" class="min-h-[36px] text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline px-1">
-                ⚙️ Gerenciar Pacotes
+              <button id="btn-manage-packages" type="button" class="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline px-1">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Gerenciar Pacotes</span>
               </button>
             </div>
             <div id="calc-packages-list" class="space-y-2">
@@ -172,11 +176,13 @@
               </div>
             </div>
             <div class="space-y-2.5 pt-1">
-              <button id="btn-copy-wa" type="button" class="w-full min-h-[44px] bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
-                📋 Copiar Proposta p/ WhatsApp
+              <button id="btn-copy-wa" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar Proposta p/ WhatsApp</span>
               </button>
-              <button id="btn-save-quote" type="button" class="w-full min-h-[44px] bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
-                ✅ Salvar no Pipeline (Orçado)
+              <button id="btn-save-quote" type="button" class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs py-2.5 px-4 rounded-xl transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Salvar no Pipeline (Orçado)</span>
               </button>
             </div>
           </div>
@@ -189,11 +195,11 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 id="title-ficha" class="font-display text-2xl font-bold text-stone-900">Ficha Técnica &amp; Financeiro</h2>
-          <p class="text-xs text-stone-500 mt-0.5">Fonte única da verdade do evento</p>
+          <p class="text-xs text-stone-500 mt-0.5">Dados, cardápio e financeiro do evento</p>
         </div>
-        <div class="flex items-center gap-2 no-print">
+        <div class="flex items-center gap-2 no-print w-full sm:w-auto">
           <label for="ficha-event-select" class="sr-only">Selecionar evento</label>
-          <select id="ficha-event-select" class="min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
+          <select id="ficha-event-select" class="w-full sm:w-auto max-w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
         </div>
       </div>
       <div id="ficha-content" class="space-y-4"></div>
@@ -206,9 +212,9 @@
           <h2 id="title-escala" class="font-display text-2xl font-bold text-stone-900">Escala de Equipe do Evento</h2>
           <p class="text-xs text-stone-500 mt-0.5">Vagas, escalação e link individual de confirmação</p>
         </div>
-        <div>
+        <div class="w-full sm:w-auto">
           <label for="escala-event-select" class="sr-only">Selecionar evento</label>
-          <select id="escala-event-select" class="min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
+          <select id="escala-event-select" class="w-full sm:w-auto max-w-full min-h-[44px] bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-stone-800 focus:border-amber-600 focus:outline-none"></select>
         </div>
       </div>
       <div id="escala-content" class="space-y-4"></div>
@@ -219,27 +225,27 @@
   <!-- Mobile Bottom Nav -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-stone-200 z-30 shadow-[0_-4px_20px_rgba(28,25,23,0.06)] no-print" aria-label="Navegação mobile">
     <div class="grid grid-cols-4 h-16">
-      <button type="button" data-nav="pipeline" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
-        <span class="text-base leading-none" aria-hidden="true">📊</span>
+      <button type="button" data-nav="pipeline" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
         <span>Pipeline</span>
       </button>
-      <button type="button" data-nav="orcamento" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
-        <span class="text-base leading-none" aria-hidden="true">🧮</span>
+      <button type="button" data-nav="orcamento" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
         <span>Orçar</span>
       </button>
-      <button type="button" data-nav="ficha" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
-        <span class="text-base leading-none" aria-hidden="true">📋</span>
+      <button type="button" data-nav="ficha" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
         <span>Ficha</span>
       </button>
-      <button type="button" data-nav="escala" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
-        <span class="text-base leading-none" aria-hidden="true">👥</span>
+      <button type="button" data-nav="escala" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Escala</span>
       </button>
     </div>
   </nav>
 
   <!-- Toast Feedback -->
-  <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 max-w-[90vw] text-center"></div>
 
   <!-- Modal: Gerenciar Pacotes -->
   <div id="packages-modal" role="dialog" aria-modal="true" aria-labelledby="packages-modal-title" class="hidden fixed inset-0 bg-stone-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -256,7 +262,7 @@
           </div>
           <div>
             <label for="pkg-price" class="block text-[11px] font-semibold text-stone-700 mb-1">R$/pessoa *</label>
-            <input id="pkg-price" type="number" min="0" step="0.01" required placeholder="120" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
+            <input id="pkg-price" type="text" inputmode="decimal" required placeholder="120,00" class="w-full min-h-[44px] border border-stone-300 rounded-xl px-3 py-2 text-base sm:text-xs text-stone-900 focus:border-amber-600 focus:outline-none" />
           </div>
         </div>
         <div>
