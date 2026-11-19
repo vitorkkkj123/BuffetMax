@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -10,10 +13,14 @@ import packageRoutes from './routes/packageRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import staffRoutes from './routes/staffRoutes.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_DIR = path.resolve(__dirname, '../../frontend');
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.set('trust proxy', 1);
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
     cors({
       origin: env.corsOrigin === '*' ? '*' : env.corsOrigin.split(',').map((s) => s.trim())
@@ -49,6 +56,14 @@ export function createApp() {
   app.use('/api/packages', packageRoutes);
   app.use('/api/staff', staffRoutes);
   app.use('/api/public', publicLimiter, publicRoutes);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Rota não encontrada.' });
+  });
+
+  if (fs.existsSync(FRONTEND_DIR)) {
+    app.use(express.static(FRONTEND_DIR));
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Rota não encontrada.' });
