@@ -5,52 +5,55 @@ Micro-SaaS desenvolvido na Incubadora de Produto (**De Zero a Produção**) para
 2. Controle financeiro informal de sinal pago vs. saldo restante e parcelas.
 3. Escala caótica de equipe (garçons/cozinha) em grupos temporários de WhatsApp.
 
-## Arquitetura & Infraestrutura (Fase 5)
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    User["Celular / Navegador (HTTPS)"] --> Render["Render Web Service (Node.js + Express)"]
-    Render --> Static["Front-end Estático (HTML5 + Tailwind CSS Compilado)"]
-    Render --> API["API REST (/api/* — JWT + Zod + Rate Limit)"]
-    API --> PG[("PostgreSQL Gerenciado (Neon / Supabase — SSL)")]
+    User["Celular / Navegador"] --> Server["Node.js + Express (porta 3001)"]
+    Server --> Static["Front-end estático (HTML5 + Tailwind compilado)"]
+    Server --> API["API REST /api/* (JWT + Zod + Rate Limit)"]
+    API --> DB[("SQLite — arquivo buffetmax.db")]
 ```
 
-- **Back-end (`backend/`):** API REST em Node.js + Express, validação com Zod, autenticação JWT (`bcryptjs` + `jsonwebtoken`), segurança HTTP (`helmet`, `cors`, `express-rate-limit`), extrato de pagamentos, contrato público em PDF, detecção de conflito de agenda/equipe e suporte a **PostgreSQL** (`DATABASE_URL`) ou **SQLite local** (`node:sqlite` em dev/testes).
-- **Front-end (`frontend/`):** Interface responsiva *Mobile-First* (HTML5, Tailwind CSS compilado em `styles.css`, JavaScript modular e ícones SVG), otimizada para carregamento rápido em redes 4G.
-- **Protótipo Fase 2:** [prototipo-mvp.html](./prototipo-mvp.html)
+- **Back-end (`backend/`):** Node.js + Express, validação com Zod, autenticação JWT (`bcryptjs` + `jsonwebtoken`), `helmet`, `cors`, `express-rate-limit`, extrato de pagamentos, contrato público imprimível em PDF e detecção de conflito de agenda/equipe.
+- **Banco de dados:** **SQLite** nativo do Node (`node:sqlite`, requer **Node 22+**). O arquivo é criado e as tabelas são geradas automaticamente na primeira execução — nenhum servidor de banco para instalar.
+- **Front-end (`frontend/`):** Mobile-First com HTML5, Tailwind CSS compilado, JavaScript modular e ícones SVG. É servido pelo próprio Express.
+- **Protótipo da Fase 2:** [prototipo-mvp.html](./prototipo-mvp.html)
 
-## Como Rodar Localmente
+## Como rodar
 
-### 1. Back-end + Front-end integrado
 ```bash
 cd backend
 cp .env.example .env
 npm install
 npm start
 ```
-Acesse `http://localhost:3001` (o Express serve automaticamente o `frontend/` e a API em `/api/*`, com healthcheck em `GET /api/health`).
 
-### 2. Recompilar CSS do Front-end (quando editar classes Tailwind)
+Acesse `http://localhost:3001` (API em `/api/*`, healthcheck em `/api/health`). O banco fica em `backend/data/buffetmax.db` (ignorado pelo Git). Para mudar o local do arquivo, defina `SQLITE_PATH` no `.env`.
+
+Para recompilar o CSS após editar classes Tailwind:
+
 ```bash
 cd frontend
 npm install
 npm run build:css
 ```
 
-### 3. Testes Automatizados
+Testes automatizados (usam SQLite em memória):
+
 ```bash
 cd backend
 npm test
 ```
 
-## Deploy em Produção (Render + Neon/Supabase)
+## Deploy
 
-1. Crie um banco **PostgreSQL gratuito** no [Neon](https://neon.tech) ou [Supabase](https://supabase.com) e copie a `DATABASE_URL`.
-2. Suba este repositório no **GitHub**.
-3. No [Render](https://render.com), clique em **New + → Blueprint**, selecione o repositório (o arquivo `render.yaml` configura build, migration automática `db:migrate`, start, `JWT_SECRET` e healthcheck `/api/health`).
-4. Cole a sua `DATABASE_URL` na variável de ambiente solicitada pelo Render e clique em **Apply**.
-5. Em ~2 minutos, sua URL pública com **HTTPS** estará no ar 24/7.
+Como o SQLite grava em um **arquivo**, a hospedagem precisa de **disco persistente**; plataformas serverless (ex.: Vercel) apagam o arquivo a cada execução e **não servem** para esta arquitetura.
 
-## Variáveis de Ambiente (`backend/.env`)
+- **Render:** o `render.yaml` já configura um disco de 1 GB em `/var/data` e `SQLITE_PATH=/var/data/buffetmax.db`. Disco persistente exige o plano pago *Starter*.
+- **Alternativas:** Railway ou Fly.io com volume, ou uma VPS própria rodando `npm start`.
+- Em produção defina `NODE_ENV=production` e um `JWT_SECRET` longo e aleatório.
 
-Veja `backend/.env.example` para a lista completa de variáveis necessárias.
+## Variáveis de ambiente
+
+Veja `backend/.env.example`.

@@ -2,10 +2,15 @@ services:
   - type: web
     name: buffetmax
     runtime: node
-    plan: free
+    # SQLite grava em arquivo: o disco persistente exige plano pago (starter).
+    plan: starter
     buildCommand: npm --prefix frontend ci && npm --prefix frontend run build:css && npm --prefix backend ci
-    startCommand: npm --prefix backend run db:migrate && npm --prefix backend start
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
+    disk:
+      name: buffetmax-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -15,5 +20,5 @@ services:
         value: 7d
       - key: CORS_ORIGIN
         value: "*"
-      - key: DATABASE_URL
-        sync: false
+      - key: SQLITE_PATH
+        value: /var/data/buffetmax.db
