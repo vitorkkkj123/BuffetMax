@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import pg from 'pg';
 import { env } from './env.js';
 
+const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const SQLITE_INIT_SQL = `
@@ -105,10 +106,12 @@ const SQLITE_INIT_SQL = `
   CREATE INDEX IF NOT EXISTS idx_assignments_token ON event_staff_assignments(invite_token);
 `;
 
+let pool = null;
 let sqliteDb = null;
 
-function getSqliteDb() {
+async function getSqliteDb() {
   if (sqliteDb) return sqliteDb;
+  const { DatabaseSync } = await import('node:sqlite');
   const dbFile = env.sqlitePath || path.resolve(__dirname, '../../data/buffetmax.db');
   if (dbFile !== ':memory:') {
     fs.mkdirSync(path.dirname(dbFile), { recursive: true });
@@ -123,6 +126,16 @@ function getSqliteDb() {
     sqliteDb.exec('ALTER TABLE events ADD COLUMN public_token TEXT');
   }
   return sqliteDb;
+}
+
+function getPgPool() {
+  if (pool) return pool;
+  pool = new Pool({
+    connectionString: env.databaseUrl,
+    max: 5,
+    ssl: env.nodeEnv === 'production' ? { rejectUnauthorized: false } : false
+  });
+  return pool;
 }
 
 /**
@@ -141,7 +154,11 @@ function prepareSqliteQuery(sql, params) {
 }
 
 export async function query(sql, params = []) {
-  const db = getSqliteDb();
+  if (env.databaseUrl) {
+    return getPgPool().query(sql, params);
+  }
+
+  const db = await getSqliteDb();
   const { convertedSql, orderedParams } = prepareSqliteQuery(sql, params);
   const trimmed = convertedSql.trim().toUpperCase();
   const returnsRows =
@@ -159,6 +176,10 @@ export async function query(sql, params = []) {
 }
 
 export async function closeDb() {
+  if (pool) {
+    await pool.end();
+    pool = null;
+  }
   if (sqliteDb) {
     sqliteDb.close();
     sqliteDb = null;

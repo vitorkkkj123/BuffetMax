@@ -14,5 +14,6 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'buffetmax-dev-secret-change-in-prod',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || '*',
+  databaseUrl: process.env.DATABASE_URL || '',
   sqlitePath: process.env.SQLITE_PATH || ''
 };
